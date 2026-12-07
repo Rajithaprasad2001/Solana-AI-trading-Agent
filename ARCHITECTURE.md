@@ -30,12 +30,29 @@ app/                      new modular code (grows phase by phase)
     ├── service.py        FeatureService: build_dataset (history) / latest (live)
     ├── legacy.py         v0 27-feature set for the existing model, built from indicators.py
     └── __main__.py       CLI: python -m app.features {schema,stats,latest}
+└── ml/                   Phase 5: ML engine + evaluation protocol (docs/ML.md)
+    ├── costs.py          CostModel: fee + slippage per side → exact net long/short trade returns
+    ├── labels.py         THE label definition (BUY 1 / HOLD 0 / SELL -1) from net 6h trade returns
+    ├── dataset.py        MLDataset: valid features ∩ defined labels, fingerprinted
+    ├── splits.py         chronological train/validation/test, time-based purging, forward CV, walk-forward
+    ├── models.py         LogReg / RandomForest / XGBoost factories, grids, Always-HOLD + majority baselines
+    ├── metrics.py        classification metrics (balanced acc., per class, confusion matrix, log loss, AUC)
+    ├── trading.py        signal evaluation: threshold, next-open entry, fixed-horizon exit, costs, mark-to-market
+    ├── experiment.py     pre-registered procedure: grid → threshold → CV → eligibility → single test → walk-forward
+    ├── registry.py       ModelRegistry: versioned model.joblib + metadata.json, hash + schema checks on load
+    ├── predictor.py      ModelPredictor for registered models (NOT wired to trading)
+    ├── report.py         Markdown report renderer
+    └── __main__.py       CLI: python -m app.ml run
 
 legacy root modules       main.py, live_feed.py, ai/, strategy/, backtest/, paper/, gui/
                           (replaced progressively; see PROJECT_AUDIT.md §8)
+                          ai/labels.py is now a re-export of app.ml.labels (one label map)
 legacy/                   superseded files, kept for reference
 scripts/bench_features.py feature pipeline benchmark
 docs/FEATURES.md          feature schema documentation
+docs/ML.md                ML protocol, written before the real-data run (sha256 stored in results)
+docs/reports/             generated evaluation reports (phase5_ml_evaluation.md, phase5_ml_results.json)
+models/registry/          candidate models: metadata.json + index.json committed, *.joblib git-ignored
 tests/                    pytest; tests/network/* run only with -m network
 ```
 
@@ -91,6 +108,36 @@ Live inference (`FeatureService.latest`) recomputes only `min_history_bars`
 (1h 923, 4h 252, 1d 252) — about 43 ms — and requires the row to be the most
 recent closed 1h candle.
 
+## 2c. ML flow (Phase 5)
+
+```
+FeatureService.build_dataset ─┐                       47 features per closed 1h candle t
+MarketDataService 1h candles ─┤
+                              ▼
+make_labels (CostModel)               net trade return: buy open[t+1], sell close[t+6],
+      │                               fee 0.10% + slippage 0.05% per side
+      │                               BUY / SELL if net > 0, else HOLD; horizon gap → undefined
+      ▼
+build_ml_dataset                      valid features ∩ defined label, chronological, fingerprinted
+      ▼
+three_way_split 60/20/20              time-based purge: label_end < next block start
+      │
+      ├─ train ──► grid fit ──► validation: balanced accuracy → hyper-parameters
+      │                         validation: net return → confidence threshold (≥ 30 trades)
+      ├─ development (train+val) ──► 5 forward purged CV folds ──► eligibility rule
+      │                              (val > 0, CV mean > 0, ≥ 3/5 folds profitable)
+      ├─ test ──► refit on development, evaluated ONCE (+ baselines, bootstrap CI)
+      └─ walk-forward ──► expanding window, retrain every 30 days, fixed settings
+      ▼
+ModelRegistry.register                models/registry/<algo>-vN-<UTC>/ status=candidate
+      ▼
+docs/reports/phase5_ml_evaluation.md  verdict: selected model OR "no proven edge"
+```
+
+No ML output reaches `main.py`, the strategy or the risk manager in Phase 5.
+The legacy `ai/sol_model.joblib` stays in use by `main.py` until a replacement is
+explicitly approved.
+
 ### Candle schema (canonical)
 
 | column | dtype | meaning |
@@ -128,6 +175,15 @@ recent closed 1h candle.
 | D12 | Context = 8 compact features per 4h/1d, prefixed `4h__`/`1d__` | EMA-200 on 1d would need 922 days; compact set needs 252 bars |
 | D13 | Legacy 27-feature set kept as an adapter over indicators.py | keeps the existing model usable without retraining and without duplicate math |
 | D14 | RSI with zero average loss = 100; flat price = NaN | mathematically defined value vs. genuinely undefined; never 0/50 by convention |
+| D15 | Labels = exact net trade return under the same `CostModel` the evaluation uses (next-open entry, close t+6 exit, fee + slippage both legs) | a label can only say BUY/SELL if that trade would have made money after costs; HOLD means "costs eat the move" |
+| D16 | Purging is time-based (`label_end < next block start`), not a fixed row count | exact for any horizon even when rows are missing (gaps, warm-up drops); a row-count purge (Phase 2 `ai/splits.py`) is only exact for contiguous candles, over-purges otherwise, and must be kept in sync with the horizon by hand |
+| D17 | CV folds are forward-chaining only, so no embargo | an embargo protects training rows *after* a test fold; forward folds have none |
+| D18 | Evaluation procedure pre-registered in `docs/ML.md` (sha256 stored with results); selection uses validation + CV only; test block evaluated once | prevents test-set tuning and selection bias; makes "no proven edge" a legitimate, reportable outcome |
+| D19 | Class imbalance handled only via `class_weight` as a grid hyper-parameter (weights from training labels); no resampling | resampling breaks time order; validation decides whether weighting helps |
+| D20 | Registry: `model.joblib` git-ignored, `metadata.json` / `index.json` committed; load verifies file sha256 and schema id; status always `candidate` | auditable history without binary bloat; tampered or schema-mismatched models fail loudly; promotion needs explicit approval |
+| D21 | Phase 5 uses ~4 years of 1h history (from 2022-12-08) | 2 years give too few independent 6h trades for walk-forward and fewer market conditions. One Binance outage gap (2023-03-24) restarts features (D10), costing ~922 rows |
+| D22 | ML trading evaluation is deliberately simple: fixed-horizon exit, no stops, one position, full equity, mark-to-market | judges the signal itself; stops/sizing belong to the risk engine (Phase 7) and backtester (Phase 8) and must not be tuned on the test block |
+| D23 | Sharpe / Sortino from daily equity returns × √365 | crypto trades every day; hourly returns with mostly-flat exposure would inflate the ratios |
 
 ## 4. Running
 
@@ -141,5 +197,6 @@ docker compose run --rm dev python -m app.features stats    # missing-value stat
 docker compose run --rm dev python -m app.features latest   # live feature row (latest closed candle)
 docker compose run --rm dev python -m app.features schema   # show schema id
 docker compose run --rm dev python scripts/bench_features.py
+docker compose run --rm dev python -m app.ml run        # Phase 5 experiment → docs/reports/, models/registry/
 docker compose run --rm dev python main.py              # hourly paper-only loop
 ```

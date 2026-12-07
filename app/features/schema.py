@@ -68,10 +68,13 @@ def build_schema_dict(
             })
 
     base_need = max(d.warmup_bars for d in defs) + 1
-    ctx_need = max(by_name[f].warmup_bars for f in context["features"]) + 1
     min_history = {base_timeframe: base_need}
-    for tf in context["timeframes"]:
-        min_history[tf] = ctx_need
+    if context["timeframes"]:
+        if not context["features"]:
+            raise SchemaMismatchError("Context timeframes given without context features.")
+        ctx_need = max(by_name[f].warmup_bars for f in context["features"]) + 1
+        for tf in context["timeframes"]:
+            min_history[tf] = ctx_need
 
     return {
         "schema_name": SCHEMA_NAME,

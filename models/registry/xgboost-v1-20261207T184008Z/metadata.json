@@ -1,0 +1,504 @@
+{
+  "model_id": "xgboost-v1-20261207T184008Z",
+  "model_version": 1,
+  "status": "candidate",
+  "registered_at": "2026-12-07T18:40:08.109962+00:00",
+  "feature_schema_id": "sol_ta@1.0.0#3eaf836965d6",
+  "feature_schema_hash": "3eaf836965d6e212c80652fa7e2ef19feaa9b92fa03ae2d6dc932505d4146244",
+  "feature_order": [
+    "ret_1",
+    "ret_3",
+    "ret_6",
+    "ret_12",
+    "ret_24",
+    "mom_48",
+    "dist_ema_9",
+    "dist_ema_20",
+    "dist_ema_50",
+    "dist_ema_200",
+    "ema_spread_9_20",
+    "ema_spread_20_50",
+    "ema_spread_50_200",
+    "rsi_14",
+    "macd_pct",
+    "macd_signal_pct",
+    "macd_hist_pct",
+    "bb_width_pct_20",
+    "bb_pos_20",
+    "atr_pct_14",
+    "adx_14",
+    "plus_di_14",
+    "minus_di_14",
+    "di_spread_14",
+    "volatility_24",
+    "volatility_168",
+    "range_pos_24",
+    "hl_range_pct",
+    "body_pct",
+    "volume_ratio_20",
+    "volume_z_20",
+    "4h__ret_1",
+    "4h__ret_6",
+    "4h__dist_ema_20",
+    "4h__dist_ema_50",
+    "4h__rsi_14",
+    "4h__adx_14",
+    "4h__di_spread_14",
+    "4h__atr_pct_14",
+    "1d__ret_1",
+    "1d__ret_6",
+    "1d__dist_ema_20",
+    "1d__dist_ema_50",
+    "1d__rsi_14",
+    "1d__adx_14",
+    "1d__di_spread_14",
+    "1d__atr_pct_14"
+  ],
+  "model_file": "model.joblib",
+  "model_file_sha256": "62075746e4fbe6ac17416c52411c4bc6b6d66077cfdf374581859b435b923b62",
+  "dependency_versions": {
+    "python": "3.12.16",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.9.1",
+    "xgboost": "3.4.1",
+    "joblib": "1.6.0",
+    "pyarrow": "26.0.1",
+    "ccxt": "4.5.96"
+  },
+  "code": {
+    "app_sources_sha256": "7070afb48ee9c0627d6f332fb2cac82c18fdc3892c0f927c23ff85698723568b",
+    "git_head_at_training": "7c1d89668a0f2fd2a77163bd25aafe0d48d1f070",
+    "note": "git_head is the last commit; uncommitted changes are captured by app_sources_sha256"
+  },
+  "algorithm": "xgboost",
+  "hyperparameters": {
+    "max_depth": 3,
+    "learning_rate": 0.03,
+    "class_weight": "balanced"
+  },
+  "confidence_threshold": 0.5,
+  "label_config": {
+    "horizon_bars": 6,
+    "timeframe": "1h",
+    "min_edge": 0.0,
+    "costs": {
+      "fee_rate": 0.001,
+      "slippage_rate": 0.0005
+    },
+    "entry": "open of the candle after the decision candle",
+    "exit": "close of the candle 6 bars after the decision candle"
+  },
+  "label_config_id": "d592620d20",
+  "training_range": {
+    "rows": 26474,
+    "first": "2023-01-19 15:00:00+00:00",
+    "last": "2026-03-06 09:00:00+00:00",
+    "label_distribution": {
+      "SELL": {
+        "count": 11058,
+        "pct": 41.77
+      },
+      "HOLD": {
+        "count": 4140,
+        "pct": 15.64
+      },
+      "BUY": {
+        "count": 11276,
+        "pct": 42.59
+      }
+    }
+  },
+  "validation_range": {
+    "rows": 6614,
+    "first": "2025-06-03 20:00:00+00:00",
+    "last": "2026-03-06 09:00:00+00:00",
+    "label_distribution": {
+      "SELL": {
+        "count": 2729,
+        "pct": 41.26
+      },
+      "HOLD": {
+        "count": 1140,
+        "pct": 17.24
+      },
+      "BUY": {
+        "count": 2745,
+        "pct": 41.5
+      }
+    }
+  },
+  "test_range": {
+    "rows": 6620,
+    "first": "2026-03-06 16:00:00+00:00",
+    "last": "2026-12-07 11:00:00+00:00",
+    "label_distribution": {
+      "SELL": {
+        "count": 2579,
+        "pct": 38.96
+      },
+      "HOLD": {
+        "count": 1548,
+        "pct": 23.38
+      },
+      "BUY": {
+        "count": 2493,
+        "pct": 37.66
+      }
+    }
+  },
+  "dataset_fingerprint": "38bd3b831ce6e85eb2554a6d9d073109aec7f0b768e5f35310b8df29e0a7a6e9",
+  "random_state": 42,
+  "validation_metrics": {
+    "classification": {
+      "rows": 6614,
+      "accuracy": 0.3464,
+      "balanced_accuracy": 0.3844,
+      "macro_precision": 0.3714,
+      "macro_recall": 0.3844,
+      "macro_f1": 0.3446,
+      "per_class": {
+        "SELL": {
+          "precision": 0.4526,
+          "recall": 0.292,
+          "f1": 0.355,
+          "support": 2729
+        },
+        "HOLD": {
+          "precision": 0.2131,
+          "recall": 0.5421,
+          "f1": 0.3059,
+          "support": 1140
+        },
+        "BUY": {
+          "precision": 0.4485,
+          "recall": 0.3191,
+          "f1": 0.3729,
+          "support": 2745
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "SELL",
+          "HOLD",
+          "BUY"
+        ],
+        "rows_true_cols_pred": [
+          [
+            797,
+            1103,
+            829
+          ],
+          [
+            274,
+            618,
+            248
+          ],
+          [
+            690,
+            1179,
+            876
+          ]
+        ]
+      },
+      "true_distribution": {
+        "SELL": 2729,
+        "HOLD": 1140,
+        "BUY": 2745
+      },
+      "prediction_distribution": {
+        "SELL": 1761,
+        "HOLD": 2900,
+        "BUY": 1953
+      },
+      "log_loss": 1.1091,
+      "roc_auc_ovr_macro": 0.545,
+      "mean_probability": {
+        "SELL": 0.3263,
+        "HOLD": 0.3451,
+        "BUY": 0.3286
+      },
+      "max_probability_quantiles": {
+        "0.1": 0.3513,
+        "0.5": 0.3831,
+        "0.9": 0.4537,
+        "0.99": 0.6218
+      }
+    },
+    "trading": {
+      "total_return": -0.158831,
+      "max_drawdown": -0.283205,
+      "sharpe": -0.738,
+      "sortino": -0.869,
+      "days": 275.5,
+      "trades": 45,
+      "win_rate": 0.4444,
+      "expectancy": -0.003397,
+      "avg_win": 0.020308,
+      "avg_loss": -0.02236,
+      "profit_factor": 0.7266,
+      "expectancy_t_stat": -0.768,
+      "expectancy_ci95": [
+        -0.011898,
+        0.004789
+      ],
+      "decisions": 6614,
+      "signals_above_threshold": 175,
+      "skipped_incomplete_horizon": 0,
+      "exposure": 0.0408,
+      "long": {
+        "trades": 44,
+        "win_rate": 0.4545,
+        "expectancy": -0.00329,
+        "avg_win": 0.020308,
+        "avg_loss": -0.022955,
+        "profit_factor": 0.7372,
+        "expectancy_t_stat": -0.728,
+        "expectancy_ci95": [
+          -0.012423,
+          0.004913
+        ],
+        "total_return_contribution": -0.151983
+      },
+      "short": {
+        "trades": 1,
+        "win_rate": 0.0,
+        "expectancy": -0.008074,
+        "avg_win": null,
+        "avg_loss": -0.008074,
+        "profit_factor": 0.0,
+        "expectancy_t_stat": null,
+        "expectancy_ci95": null,
+        "total_return_contribution": -0.008074
+      }
+    }
+  },
+  "cv_metrics": {
+    "folds": [
+      {
+        "name": "cv1",
+        "train_rows": 4407,
+        "test_rows": 4413,
+        "train_range_ms": [
+          1674140400000,
+          1693346400000
+        ],
+        "test_range_ms": [
+          1693371600000,
+          1709254800000
+        ],
+        "balanced_accuracy": 0.3672,
+        "net_return": -0.793135,
+        "trades": 402,
+        "expectancy": -0.003507,
+        "buy_and_hold": 5.047119
+      },
+      {
+        "name": "cv2",
+        "train_rows": 8820,
+        "test_rows": 4412,
+        "train_range_ms": [
+          1674140400000,
+          1709233200000
+        ],
+        "test_range_ms": [
+          1709258400000,
+          1725138000000
+        ],
+        "balanced_accuracy": 0.3694,
+        "net_return": 0.074345,
+        "trades": 160,
+        "expectancy": 0.001114,
+        "buy_and_hold": -0.001357
+      },
+      {
+        "name": "cv3",
+        "train_rows": 13232,
+        "test_rows": 4412,
+        "train_range_ms": [
+          1674140400000,
+          1725116400000
+        ],
+        "test_range_ms": [
+          1725141600000,
+          1741021200000
+        ],
+        "balanced_accuracy": 0.3725,
+        "net_return": -0.060756,
+        "trades": 68,
+        "expectancy": -0.000271,
+        "buy_and_hold": 0.046936
+      },
+      {
+        "name": "cv4",
+        "train_rows": 17644,
+        "test_rows": 4412,
+        "train_range_ms": [
+          1674140400000,
+          1740999600000
+        ],
+        "test_range_ms": [
+          1741024800000,
+          1756904400000
+        ],
+        "balanced_accuracy": 0.3613,
+        "net_return": 0.054881,
+        "trades": 23,
+        "expectancy": 0.002717,
+        "buy_and_hold": 0.408851
+      },
+      {
+        "name": "cv5",
+        "train_rows": 22056,
+        "test_rows": 4412,
+        "train_range_ms": [
+          1674140400000,
+          1756882800000
+        ],
+        "test_range_ms": [
+          1756908000000,
+          1772787600000
+        ],
+        "balanced_accuracy": 0.3933,
+        "net_return": -0.226533,
+        "trades": 43,
+        "expectancy": -0.005524,
+        "buy_and_hold": -0.602035
+      }
+    ],
+    "mean_net_return": -0.19024,
+    "positive_folds": 2,
+    "mean_balanced_accuracy": 0.3727
+  },
+  "out_of_sample_test_metrics": {
+    "classification": {
+      "rows": 6620,
+      "accuracy": 0.3151,
+      "balanced_accuracy": 0.3707,
+      "macro_precision": 0.3695,
+      "macro_recall": 0.3707,
+      "macro_f1": 0.3001,
+      "per_class": {
+        "SELL": {
+          "precision": 0.4082,
+          "recall": 0.1846,
+          "f1": 0.2542,
+          "support": 2579
+        },
+        "HOLD": {
+          "precision": 0.2609,
+          "recall": 0.7429,
+          "f1": 0.3862,
+          "support": 1548
+        },
+        "BUY": {
+          "precision": 0.4394,
+          "recall": 0.1845,
+          "f1": 0.2599,
+          "support": 2493
+        }
+      },
+      "confusion_matrix": {
+        "labels": [
+          "SELL",
+          "HOLD",
+          "BUY"
+        ],
+        "rows_true_cols_pred": [
+          [
+            476,
+            1714,
+            389
+          ],
+          [
+            200,
+            1150,
+            198
+          ],
+          [
+            490,
+            1543,
+            460
+          ]
+        ]
+      },
+      "true_distribution": {
+        "SELL": 2579,
+        "HOLD": 1548,
+        "BUY": 2493
+      },
+      "prediction_distribution": {
+        "SELL": 1166,
+        "HOLD": 4407,
+        "BUY": 1047
+      },
+      "log_loss": 1.1404,
+      "roc_auc_ovr_macro": 0.5372,
+      "mean_probability": {
+        "SELL": 0.3004,
+        "HOLD": 0.3948,
+        "BUY": 0.3047
+      },
+      "max_probability_quantiles": {
+        "0.1": 0.3594,
+        "0.5": 0.4154,
+        "0.9": 0.5149,
+        "0.99": 0.5867
+      }
+    },
+    "trading": {
+      "total_return": 0.006018,
+      "max_drawdown": -0.181178,
+      "sharpe": 0.135,
+      "sortino": 0.191,
+      "days": 275.8,
+      "trades": 63,
+      "win_rate": 0.4603,
+      "expectancy": 0.000355,
+      "avg_win": 0.016119,
+      "avg_loss": -0.013091,
+      "profit_factor": 1.0502,
+      "expectancy_t_stat": 0.123,
+      "expectancy_ci95": [
+        -0.005123,
+        0.006083
+      ],
+      "decisions": 6620,
+      "signals_above_threshold": 214,
+      "skipped_incomplete_horizon": 0,
+      "exposure": 0.0571,
+      "long": {
+        "trades": 54,
+        "win_rate": 0.4444,
+        "expectancy": 0.000768,
+        "avg_win": 0.016871,
+        "avg_loss": -0.012114,
+        "profit_factor": 1.1142,
+        "expectancy_t_stat": 0.253,
+        "expectancy_ci95": [
+          -0.005013,
+          0.006833
+        ],
+        "total_return_contribution": 0.028651
+      },
+      "short": {
+        "trades": 9,
+        "win_rate": 0.5556,
+        "expectancy": -0.002127,
+        "avg_win": 0.012509,
+        "avg_loss": -0.020422,
+        "profit_factor": 0.7657,
+        "expectancy_t_stat": -0.232,
+        "expectancy_ci95": null,
+        "total_return_contribution": -0.022003
+      }
+    }
+  },
+  "selection": {
+    "eligible": false,
+    "validation_net_return": -0.158831,
+    "cv_mean_net_return": -0.19024,
+    "cv_positive_folds": 2
+  },
+  "notes": "Refit on development (train+validation) with validation-chosen hyper-parameters. Candidate only: not connected to live or paper trading."
+}

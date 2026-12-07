@@ -1,34 +1,15 @@
-"""Single source of truth for trading labels (audit fix C2).
+"""Legacy import path. The label definition lives in app/ml/labels.py.
 
-Target labels created in features/indicators.py:
-     1 -> BUY   (future 6h return > +0.5%)
-     0 -> HOLD  (between -0.5% and +0.5%)
-    -1 -> SELL  (future 6h return < -0.5%)
+     1 -> BUY   0 -> HOLD   -1 -> SELL   (unknown -> HOLD)
 """
 
 from __future__ import annotations
 
-BUY, HOLD, SELL = 1, 0, -1
+import os
+import sys
 
-SIGNAL_BY_LABEL: dict[int, str] = {
-    BUY: "BUY",
-    HOLD: "HOLD",
-    SELL: "SELL",
-}
+_BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _BASE not in sys.path:
+    sys.path.insert(0, _BASE)
 
-
-def label_to_signal(label) -> str:
-    """Map a model class label to BUY/HOLD/SELL.
-
-    Unknown or non-integer labels map to HOLD: never trade on a value
-    we do not understand.
-    """
-    try:
-        as_int = int(label)
-    except (TypeError, ValueError):
-        return "HOLD"
-
-    if as_int != label:  # e.g. 0.5 -> not a valid class
-        return "HOLD"
-
-    return SIGNAL_BY_LABEL.get(as_int, "HOLD")
+from app.ml.labels import BUY, HOLD, SELL, SIGNAL_BY_LABEL, label_to_signal  # noqa: E402,F401
