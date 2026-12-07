@@ -10,8 +10,9 @@ Phase plan: see PROJECT_AUDIT.md §8. Each phase is reported before the next sta
 | 3. Centralized market data service | ✅ Done | see log |
 | 4. Centralized feature engineering | ✅ Done | see log |
 | 5. ML engine | ✅ Done — verdict: **no proven edge** | see log |
-| 6. SMC engine | ⏳ Next (awaiting approval) | |
-| 7–15 | Not started | |
+| 6. SMC engine | ✅ Done — analysis only, non-repainting verified; no edge claimed | see log |
+| 7. Signal and risk engines | ⏳ Next (awaiting approval) | |
+| 8–15 | Not started | |
 
 ## Phase 0 — 2026-12-07
 
@@ -241,3 +242,95 @@ All of the walk-forward profit comes from 2024 to mid-2025. Those windows used s
 - No model is connected to `main.py`, the strategy or paper trading.
 - Nothing is deployed.
 - The legacy model is kept until a replacement is explicitly approved.
+
+## Phase 6 — 2026-12-08
+
+`app/smc/` is a deterministic Smart Money Concepts engine that does not repaint
+(see ARCHITECTURE.md §2d and decisions D24–D33). Documentation:
+- `docs/SMC_RULES.md`: the exact rules S/B/F/O/L/P/M/C, confirmation delays and lifecycles.
+- `docs/SMC.md`: overview, outputs and usage.
+- `docs/reports/phase6_smc_results.md` (`.json`): the results.
+
+**What it does: analysis only.**
+- **Swings:** HH/HL/LH/LL labels.
+- **Structure:** BOS/CHoCH.
+- **FVGs:** partial and full mitigation are tracked separately.
+- **Order blocks:** created only at a BOS/CHoCH, from the last opposite candle of the leg, with an ATR displacement filter and a transparent strength score.
+- **Liquidity:** BSL/SSL levels and EQH/EQL pools. A sweep (wick through, close back inside) is kept separate from a breakout (close beyond).
+- **Premium/discount:** built from the confirmed dealing range.
+- **Multi-timeframe:** 5m, 15m, 1h, 4h and 1d, using closed higher-timeframe candles only.
+- **Confluence report:** 7 factors, each with its reasons and evidence. It has `analysis_only` set and creates 0 orders.
+- **Chart objects.**
+- **Access:** `SMCService` and the CLI `python -m app.smc {report,stats,mtf,chart,verify}`.
+
+It reuses `app.data.validation`, `app.features.indicators` (ATR, volume ratio),
+`app.features.warmup` and `align_context`. It contains no indicator math of its own,
+and the guard test passes.
+
+**Data**
+- 5m and 15m were backfilled from Binance public data: 365 days, 105,120 and 35,040 candles, 0 gaps.
+- 1h, 4h and 1d were deliberately not refreshed, so that the Phase 5 run stays reproducible (D33).
+
+**Real data, default config.** Full results are in the report.
+
+| TF | Candles | Swings | BOS / CHoCH | FVG | OB | EQH+EQL | Sweeps | Analyze |
+|---|---|---|---|---|---|---|---|---|
+| 5m | 105,120 | 13,129 | 2,449 / 2,541 | 19,754 | 4,012 | 938 | 4,343 | 1.16 s |
+| 15m | 35,040 | 4,469 | 804 / 857 | 5,614 | 1,299 | 317 | 1,546 | 0.36 s |
+| 1h | 35,039 | 4,343 | 865 / 783 | 4,983 | 1,284 | 283 | 1,469 | 0.34 s |
+| 4h | 8,760 | 1,114 | 223 / 204 | 1,283 | 320 | 69 | 356 | 0.09 s |
+| 1d | 1,720 | 198 | 30 / 42 | 273 | 58 | 10 | 73 | 0.02 s |
+
+**Multi-timeframe (descriptive)**
+- Timeframes 3–4× apart agree on the trend 65–68% of the time.
+- Timeframes 12× or more apart agree 49–53% of the time, about what independent trends would give.
+- 66–69% of BOS events point in the adjacent higher timeframe's trend direction, and 61–64% of CHoCH events point against it.
+- None of these figures is a measure of predictive value.
+
+**Non-repainting checks**
+- Synthetic data:
+  - Replay at **every** cut on random walks with gaps, in 3 configurations, and on all 10 hand-built scenarios.
+  - Future perturbation at 60 random cuts plus the last one, in each of 3 configurations.
+  - Result: 0 mismatches. The full serialised view was compared each time: objects, statuses, transitions, %, trend, zone and tentative swings.
+- Real data: replay and perturbation at 51 cuts on each of the 5 timeframes. **0 mismatches.** The 1h series includes the 2023 gap.
+- The harness detects repainting. Both injected leaks were caught: pivots confirmed on their own candle, and an ATR shifted one candle into the future.
+- Multi-timeframe:
+  - Higher-timeframe views use only candles closed by t.
+  - Changing the still-open higher-timeframe candle changes nothing.
+  - `alignment_frame` (`align_context`) agrees with `view_at` (object filtering).
+  - A missing higher-timeframe candle gives "unknown", never a stale value.
+
+**Tests**
+- 318 offline tests pass, 115 of them new in `tests/smc`:
+  - scenario tests for every pattern and its mirror;
+  - replay and leak checks;
+  - multi-timeframe, confluence, chart, service and config tests;
+  - a regression test on real 1h data from 2025 Q1 against a golden file.
+- 7 network tests pass, 2 of them new: a live report and a live replay.
+
+**Benchmarks** (single process)
+- About 70k candles/s; 500k 5m candles take 7.2 s.
+- A live snapshot from the last 500 1h candles takes 6 ms.
+- `as_of` takes 0.8 ms, and a confluence report 1.5 ms.
+- Alignment frames take 13 ms for 1h+4h+1d and 46 ms for 5m with 4 higher timeframes.
+
+**Fixed during the phase**
+- The chart marker for a sell-side sweep had `upper < lower`. Fixed.
+- Five hand-derived test expectations were wrong, and in each case the engine was correct:
+  - a price at the range high is `premium`, not `above_range`;
+  - wick mode also breaks at row 6;
+  - a small FVG from rows 0–1 is still valid;
+  - row 10 is a CHoCH with its own order block;
+  - the invalidated order block's mitigation reaches 100% at row 10.
+- Each one was re-derived by hand before the test was changed.
+
+**Known limitations** (see `docs/SMC.md` §10)
+- No rule has been evaluated for profitability.
+- Detection is delayed by confirmation: swings appear 5 candles late, and an order block is known only when its break closes.
+- Results depend on where the analysed window starts.
+- Several simplifications: fixed-width pivots, liquidity from swings only, no breaker blocks.
+
+**Not done (by design)**
+- Nothing in `app/smc` is imported by `main.py`, the strategy, the risk manager or `app/ml`.
+- No orders and no signals are produced.
+- The ML models and the legacy `ai/sol_model.joblib` (sha256 `6590e3f8…`, matches the baseline) are untouched.
