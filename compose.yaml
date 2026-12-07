@@ -1,0 +1,17 @@
+# Usage:
+#   docker compose run --rm dev pytest -q          # run tests
+#   docker compose run --rm dev python main.py     # run the agent (paper only)
+#   docker compose run --rm dev bash               # shell
+services:
+  dev:
+    build: .
+    image: solana-agent-dev:py312
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /app
+    volumes:
+      - ./:/app
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LIVE_TRADING_ENABLED: "false"
