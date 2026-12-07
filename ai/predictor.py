@@ -1,7 +1,24 @@
 import os
+import sys
+from datetime import datetime, timezone
+
 import joblib
 import pandas as pd
 import numpy as np
+
+BASE_DIR = os.path.dirname(
+    os.path.dirname(os.path.abspath(__file__))
+)
+
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+from ai.labels import label_to_signal
+from features.schema import (
+    model_feature_names,
+    normalize_columns,
+    select_features,
+)
 
 
 # ============================================================
@@ -11,6 +28,9 @@ import numpy as np
 
 MODEL_FILE = "ai/sol_model.joblib"
 DATA_FILE = "data/live_sol_features.csv"
+
+# Candle timeframe of the live feature file (audit fix C5)
+TIMEFRAME = pd.Timedelta(hours=1)
 
 
 # ============================================================
@@ -66,63 +86,33 @@ def load_data():
 def prepare_features(df, model):
 
     # --------------------------------------------------------
-    # Get exact features used during training
+    # Normalize column names so training and live agree (C1)
+    # e.g. live "Close" == trained "close"
     # --------------------------------------------------------
 
-    if hasattr(model, "feature_names_in_"):
+    df = normalize_columns(df)
 
-        feature_columns = list(
-            model.feature_names_in_
-        )
+    # --------------------------------------------------------
+    # Exact features used during training, in training order
+    # --------------------------------------------------------
 
-    else:
-
-        excluded_columns = [
-            "Datetime",
-            "timestamp",
-            "target",
-            "future_return_6h"
-        ]
-
-        feature_columns = [
-            column
-            for column in df.columns
-            if column not in excluded_columns
-        ]
+    feature_columns = model_feature_names(model)
 
     print("\nFeatures used by AI model:")
 
     print(feature_columns)
 
     # --------------------------------------------------------
-    # Check missing features
-    # --------------------------------------------------------
-
-    missing_columns = [
-        column
-        for column in feature_columns
-        if column not in df.columns
-    ]
-
-    if missing_columns:
-
-        raise ValueError(
-            f"Missing live features: {missing_columns}"
-        )
-
-    # --------------------------------------------------------
-    # Get latest market row
+    # Latest market row
+    # Missing features raise - never filled with zeros
     # --------------------------------------------------------
 
     latest = df.iloc[-1:].copy()
 
-    # --------------------------------------------------------
-    # Create model input
-    # --------------------------------------------------------
-
-    X = latest[
+    X = select_features(
+        latest,
         feature_columns
-    ].copy()
+    )
 
     # --------------------------------------------------------
     # Convert features to numeric
@@ -136,7 +126,7 @@ def prepare_features(df, model):
         )
 
     # --------------------------------------------------------
-    # Remove infinity
+    # Reject bad values instead of guessing them
     # --------------------------------------------------------
 
     X = X.replace(
@@ -144,33 +134,66 @@ def prepare_features(df, model):
         np.nan
     )
 
-    # --------------------------------------------------------
-    # Fill missing values
-    # --------------------------------------------------------
-
-    X = X.ffill()
-
-    X = X.bfill()
-
-    X = X.fillna(0)
-
-    # --------------------------------------------------------
-    # Safety checks
-    # --------------------------------------------------------
-
     if X.isnull().values.any():
 
-        raise ValueError(
-            "NaN values still exist in model input."
-        )
-
-    if np.isinf(X.values).any():
+        bad = X.columns[X.isnull().any()].tolist()
 
         raise ValueError(
-            "Infinity values still exist in model input."
+            f"Invalid (NaN/inf) values in model input: {bad}"
         )
+
+    # sklearn checks names against feature_names_in_
+    X.columns = list(model.feature_names_in_)
 
     return X, latest
+
+
+# ============================================================
+# CLOSED-CANDLE GUARD (C5)
+# ============================================================
+
+def assert_candle_closed(latest, now=None, timeframe=TIMEFRAME):
+
+    """
+    Refuse to predict on a candle that is still forming.
+
+    A candle opened at T closes at T + timeframe.
+    """
+
+    if "datetime" not in latest.columns:
+
+        raise ValueError(
+            "Live features have no datetime column; "
+            "cannot verify the candle is closed."
+        )
+
+    opened = pd.to_datetime(
+        latest["datetime"].iloc[0],
+        utc=True
+    )
+
+    if pd.isna(opened):
+
+        raise ValueError(
+            "Latest candle has an invalid datetime."
+        )
+
+    if now is None:
+
+        now = datetime.now(timezone.utc)
+
+    now = pd.Timestamp(now)
+
+    if now.tzinfo is None:
+
+        now = now.tz_localize("UTC")
+
+    if opened + timeframe > now:
+
+        raise ValueError(
+            f"Latest candle ({opened}) is not closed yet; "
+            "refusing to predict on incomplete data."
+        )
 
 
 # ============================================================
@@ -180,7 +203,6 @@ def prepare_features(df, model):
 def get_current_price(latest):
 
     possible_columns = [
-        "Close",
         "close"
     ]
 
@@ -202,7 +224,7 @@ def get_current_price(latest):
 def get_timestamp(latest):
 
     possible_columns = [
-        "Datetime",
+        "datetime",
         "timestamp"
     ]
 
@@ -223,24 +245,16 @@ def get_timestamp(latest):
 
 def class_to_signal(prediction):
 
-    if prediction == 1:
+    """1 = BUY, 0 = HOLD, -1 = SELL (see ai/labels.py)."""
 
-        return "BUY"
-
-    elif prediction == 0:
-
-        return "SELL"
-
-    else:
-
-        return "HOLD"
+    return label_to_signal(prediction)
 
 
 # ============================================================
 # PREDICT
 # ============================================================
 
-def predict():
+def predict(now=None):
 
     print("\n")
     print("=" * 60)
@@ -270,6 +284,15 @@ def predict():
     X, latest = prepare_features(
         df,
         model
+    )
+
+    # --------------------------------------------------------
+    # Never predict on an incomplete candle (C5)
+    # --------------------------------------------------------
+
+    assert_candle_closed(
+        latest,
+        now=now
     )
 
     # --------------------------------------------------------

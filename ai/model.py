@@ -4,6 +4,7 @@
 # ============================================================
 
 import os
+import sys
 import warnings
 
 import joblib
@@ -19,13 +20,24 @@ from sklearn.metrics import (
 
 warnings.filterwarnings("ignore")
 
+BASE_DIR = os.path.dirname(
+    os.path.dirname(os.path.abspath(__file__))
+)
+
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+from ai.splits import TARGET_HORIZON, purged_chronological_split
+from features.schema import normalize_columns
+
 
 # ============================================================
 # CONFIGURATION
 # ============================================================
 
 DATA_FILE = "data/sol_features.csv"
-MODEL_FILE = "ai/sol_model.joblib"
+# Override with MODEL_OUTPUT to train without replacing the live model
+MODEL_FILE = os.environ.get("MODEL_OUTPUT", "ai/sol_model.joblib")
 
 TARGET_COLUMN = "target"
 
@@ -58,6 +70,9 @@ def load_data():
         )
 
     df = pd.read_csv(DATA_FILE)
+
+    # Lowercase feature names, same as live inference (C1)
+    df = normalize_columns(df)
 
     print("\nDataset loaded successfully.")
     print("Rows:", len(df))
@@ -146,26 +161,11 @@ def prepare_features(df):
         errors="ignore"
     )
 
-    # Remove datetime column
-    if "Datetime" in X.columns:
-        X = X.drop(
-            columns=["Datetime"]
-        )
-
-    if "DateTime" in X.columns:
-        X = X.drop(
-            columns=["DateTime"]
-        )
-
-    if "timestamp" in X.columns:
-        X = X.drop(
-            columns=["timestamp"]
-        )
-
-    if "Timestamp" in X.columns:
-        X = X.drop(
-            columns=["Timestamp"]
-        )
+    # Remove time columns (names are normalized to lowercase)
+    X = X.drop(
+        columns=["datetime", "timestamp"],
+        errors="ignore"
+    )
 
     # Keep only numeric columns
     X = X.select_dtypes(
@@ -228,34 +228,18 @@ def split_data(X, y):
     print("TIME-BASED TRAIN / TEST SPLIT")
     print("=" * 60)
 
-    split_index = int(
-        len(X) * (1 - TEST_SIZE)
+    # Purged split: drop the last TARGET_HORIZON training rows,
+    # whose labels use test-period prices (audit fix C7)
+    X_train, X_test, y_train, y_test = purged_chronological_split(
+        X,
+        y,
+        test_size=TEST_SIZE,
+        horizon=TARGET_HORIZON
     )
-
-    X_train = X.iloc[:split_index].copy()
-    X_test = X.iloc[split_index:].copy()
-
-    y_train = y.iloc[:split_index].copy()
-    y_test = y.iloc[split_index:].copy()
 
     print("\nTraining samples:", len(X_train))
     print("Testing samples :", len(X_test))
-
-    print(
-        "\nTraining period:"
-    )
-
-    print(
-        f"Rows 0 -> {split_index - 1}"
-    )
-
-    print(
-        "\nTesting period:"
-    )
-
-    print(
-        f"Rows {split_index} -> {len(X) - 1}"
-    )
+    print("Purged rows     :", TARGET_HORIZON)
 
     return (
         X_train,

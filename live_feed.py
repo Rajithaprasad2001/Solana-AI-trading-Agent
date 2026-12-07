@@ -36,6 +36,28 @@ os.makedirs("data", exist_ok=True)
 
 
 # ============================================================
+# CLOSED CANDLES ONLY (audit fix C5)
+# ============================================================
+
+def drop_incomplete_candles(df, timeframe_ms, now_ms):
+
+    """
+    Remove candles that have not closed yet.
+
+    Binance returns the currently forming candle as the last row.
+    A candle opened at T (ms) is closed once T + timeframe_ms <= now_ms.
+
+    Expects a "timestamp" column with candle open times in ms.
+    """
+
+    closed = (
+        df["timestamp"] + timeframe_ms
+    ) <= now_ms
+
+    return df.loc[closed].reset_index(drop=True)
+
+
+# ============================================================
 # GET LIVE MARKET DATA
 # ============================================================
 
@@ -78,6 +100,13 @@ def get_market_data():
         # ----------------------------------------------------
         # Convert timestamp
         # ----------------------------------------------------
+
+        # Drop the still-forming candle (C5)
+        df = drop_incomplete_candles(
+            df,
+            timeframe_ms=EXCHANGE.parse_timeframe(TIMEFRAME) * 1000,
+            now_ms=EXCHANGE.milliseconds()
+        )
 
         df["Datetime"] = pd.to_datetime(
             df["timestamp"],

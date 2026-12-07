@@ -259,6 +259,28 @@ def run_trading_cycle():
 
 
     # --------------------------------------------------------
+    # RISK REJECTION
+    # Only report PASSED when the risk manager approved (C8)
+    # --------------------------------------------------------
+
+    if not trade_plan.get("approved", False):
+
+        print()
+        print("=" * 70)
+        print("NO TRADE - REJECTED BY RISK MANAGER")
+        print("=" * 70)
+
+        print(
+            f"Reason     : "
+            f"{trade_plan.get('reason')}"
+        )
+
+        print("=" * 70)
+
+        return
+
+
+    # --------------------------------------------------------
     # FINAL DECISION
     # --------------------------------------------------------
 

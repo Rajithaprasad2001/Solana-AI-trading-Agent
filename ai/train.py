@@ -1,6 +1,18 @@
+import os
+import sys
+
 import pandas as pd
 import numpy as np
 import joblib
+
+BASE_DIR = os.path.dirname(
+    os.path.dirname(os.path.abspath(__file__))
+)
+
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+from ai.splits import TARGET_HORIZON, purged_chronological_split
 
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, classification_report
@@ -10,8 +22,10 @@ from sklearn.metrics import accuracy_score, classification_report
 # CONFIGURATION
 # ============================================================
 
-DATA_FILE = "data/sol_features.csv"
-MODEL_FILE = "ai/sol_model.joblib"
+DATA_FILE = os.environ.get("TRAIN_DATA_FILE", "data/sol_features.csv")
+
+# Override with MODEL_OUTPUT to train without replacing the live model
+MODEL_FILE = os.environ.get("MODEL_OUTPUT", "ai/sol_model.joblib")
 
 
 # ============================================================
@@ -246,28 +260,20 @@ print("TRAIN / TEST SPLIT")
 print("=" * 60)
 
 
-split_index = int(
-    len(X) * 0.80
+# Purged split: the last TARGET_HORIZON training rows have labels
+# computed from test-period prices, so they are dropped (audit fix C7).
+
+X_train, X_test, y_train, y_test = purged_chronological_split(
+    X,
+    y,
+    test_size=0.20,
+    horizon=TARGET_HORIZON
 )
 
 
-X_train = X.iloc[
-    :split_index
-]
-
-X_test = X.iloc[
-    split_index:
-]
-
-
-y_train = y.iloc[
-    :split_index
-]
-
-y_test = y.iloc[
-    split_index:
-]
-
+print(
+    f"Purged rows (horizon): {TARGET_HORIZON}"
+)
 
 print(
     f"Training samples: {len(X_train)}"
