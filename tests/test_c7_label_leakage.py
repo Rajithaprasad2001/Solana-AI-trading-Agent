@@ -55,7 +55,7 @@ def test_no_train_label_sees_test_prices():
 
 
 def test_horizon_matches_target_shift():
-    source = open("features/indicators.py").read()
+    source = open("legacy/features/indicators.py").read()
     assert f'shift(-{TARGET_HORIZON})' in source
 
 

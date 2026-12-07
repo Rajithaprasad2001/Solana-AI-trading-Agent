@@ -1,0 +1,474 @@
+{
+  "schema_name": "sol_ta",
+  "version": "1.0.0",
+  "base_timeframe": "1h",
+  "feature_order": [
+    "ret_1",
+    "ret_3",
+    "ret_6",
+    "ret_12",
+    "ret_24",
+    "mom_48",
+    "dist_ema_9",
+    "dist_ema_20",
+    "dist_ema_50",
+    "dist_ema_200",
+    "ema_spread_9_20",
+    "ema_spread_20_50",
+    "ema_spread_50_200",
+    "rsi_14",
+    "macd_pct",
+    "macd_signal_pct",
+    "macd_hist_pct",
+    "bb_width_pct_20",
+    "bb_pos_20",
+    "atr_pct_14",
+    "adx_14",
+    "plus_di_14",
+    "minus_di_14",
+    "di_spread_14",
+    "volatility_24",
+    "volatility_168",
+    "range_pos_24",
+    "hl_range_pct",
+    "body_pct",
+    "volume_ratio_20",
+    "volume_z_20",
+    "4h__ret_1",
+    "4h__ret_6",
+    "4h__dist_ema_20",
+    "4h__dist_ema_50",
+    "4h__rsi_14",
+    "4h__adx_14",
+    "4h__di_spread_14",
+    "4h__atr_pct_14",
+    "1d__ret_1",
+    "1d__ret_6",
+    "1d__dist_ema_20",
+    "1d__dist_ema_50",
+    "1d__rsi_14",
+    "1d__adx_14",
+    "1d__di_spread_14",
+    "1d__atr_pct_14"
+  ],
+  "features": [
+    {
+      "name": "ret_1",
+      "group": "returns",
+      "timeframe": "1h",
+      "description": "close / close[1 bars ago] - 1",
+      "warmup_bars": 1
+    },
+    {
+      "name": "ret_3",
+      "group": "returns",
+      "timeframe": "1h",
+      "description": "close / close[3 bars ago] - 1",
+      "warmup_bars": 3
+    },
+    {
+      "name": "ret_6",
+      "group": "returns",
+      "timeframe": "1h",
+      "description": "close / close[6 bars ago] - 1",
+      "warmup_bars": 6
+    },
+    {
+      "name": "ret_12",
+      "group": "returns",
+      "timeframe": "1h",
+      "description": "close / close[12 bars ago] - 1",
+      "warmup_bars": 12
+    },
+    {
+      "name": "ret_24",
+      "group": "returns",
+      "timeframe": "1h",
+      "description": "close / close[24 bars ago] - 1",
+      "warmup_bars": 24
+    },
+    {
+      "name": "mom_48",
+      "group": "momentum",
+      "timeframe": "1h",
+      "description": "close / close[48 bars ago] - 1 (longer-horizon momentum)",
+      "warmup_bars": 48
+    },
+    {
+      "name": "dist_ema_9",
+      "group": "trend",
+      "timeframe": "1h",
+      "description": "close / EMA9 - 1",
+      "warmup_bars": 42
+    },
+    {
+      "name": "dist_ema_20",
+      "group": "trend",
+      "timeframe": "1h",
+      "description": "close / EMA20 - 1",
+      "warmup_bars": 93
+    },
+    {
+      "name": "dist_ema_50",
+      "group": "trend",
+      "timeframe": "1h",
+      "description": "close / EMA50 - 1",
+      "warmup_bars": 231
+    },
+    {
+      "name": "dist_ema_200",
+      "group": "trend",
+      "timeframe": "1h",
+      "description": "close / EMA200 - 1",
+      "warmup_bars": 922
+    },
+    {
+      "name": "ema_spread_9_20",
+      "group": "trend",
+      "timeframe": "1h",
+      "description": "EMA9 / EMA20 - 1",
+      "warmup_bars": 93
+    },
+    {
+      "name": "ema_spread_20_50",
+      "group": "trend",
+      "timeframe": "1h",
+      "description": "EMA20 / EMA50 - 1",
+      "warmup_bars": 231
+    },
+    {
+      "name": "ema_spread_50_200",
+      "group": "trend",
+      "timeframe": "1h",
+      "description": "EMA50 / EMA200 - 1",
+      "warmup_bars": 922
+    },
+    {
+      "name": "rsi_14",
+      "group": "momentum",
+      "timeframe": "1h",
+      "description": "Wilder RSI(14), 0-100",
+      "warmup_bars": 126
+    },
+    {
+      "name": "macd_pct",
+      "group": "momentum",
+      "timeframe": "1h",
+      "description": "MACD(12,26) / close",
+      "warmup_bars": 120
+    },
+    {
+      "name": "macd_signal_pct",
+      "group": "momentum",
+      "timeframe": "1h",
+      "description": "MACD signal(9) / close",
+      "warmup_bars": 162
+    },
+    {
+      "name": "macd_hist_pct",
+      "group": "momentum",
+      "timeframe": "1h",
+      "description": "(MACD - signal) / close",
+      "warmup_bars": 162
+    },
+    {
+      "name": "bb_width_pct_20",
+      "group": "volatility",
+      "timeframe": "1h",
+      "description": "(upper - lower) / middle, BB(20,2.0)",
+      "warmup_bars": 19
+    },
+    {
+      "name": "bb_pos_20",
+      "group": "volatility",
+      "timeframe": "1h",
+      "description": "(close - lower) / (upper - lower)",
+      "warmup_bars": 19
+    },
+    {
+      "name": "atr_pct_14",
+      "group": "volatility",
+      "timeframe": "1h",
+      "description": "Wilder ATR(14) / close",
+      "warmup_bars": 126
+    },
+    {
+      "name": "adx_14",
+      "group": "trend",
+      "timeframe": "1h",
+      "description": "Wilder ADX(14), 0-100",
+      "warmup_bars": 251
+    },
+    {
+      "name": "plus_di_14",
+      "group": "trend",
+      "timeframe": "1h",
+      "description": "+DI(14), 0-100",
+      "warmup_bars": 126
+    },
+    {
+      "name": "minus_di_14",
+      "group": "trend",
+      "timeframe": "1h",
+      "description": "-DI(14), 0-100",
+      "warmup_bars": 126
+    },
+    {
+      "name": "di_spread_14",
+      "group": "trend",
+      "timeframe": "1h",
+      "description": "+DI - -DI",
+      "warmup_bars": 126
+    },
+    {
+      "name": "volatility_24",
+      "group": "volatility",
+      "timeframe": "1h",
+      "description": "std of 1-bar returns over 24 bars",
+      "warmup_bars": 24
+    },
+    {
+      "name": "volatility_168",
+      "group": "volatility",
+      "timeframe": "1h",
+      "description": "std of 1-bar returns over 168 bars",
+      "warmup_bars": 168
+    },
+    {
+      "name": "range_pos_24",
+      "group": "price_action",
+      "timeframe": "1h",
+      "description": "(close - min low24) / (max high24 - min low24)",
+      "warmup_bars": 23
+    },
+    {
+      "name": "hl_range_pct",
+      "group": "price_action",
+      "timeframe": "1h",
+      "description": "(high - low) / close",
+      "warmup_bars": 0
+    },
+    {
+      "name": "body_pct",
+      "group": "price_action",
+      "timeframe": "1h",
+      "description": "(close - open) / open",
+      "warmup_bars": 0
+    },
+    {
+      "name": "volume_ratio_20",
+      "group": "volume",
+      "timeframe": "1h",
+      "description": "volume / SMA20(volume)",
+      "warmup_bars": 19
+    },
+    {
+      "name": "volume_z_20",
+      "group": "volume",
+      "timeframe": "1h",
+      "description": "(volume - SMA20) / std20",
+      "warmup_bars": 19
+    },
+    {
+      "name": "4h__ret_1",
+      "group": "context_returns",
+      "timeframe": "4h",
+      "description": "[4h, last CLOSED 4h candle] close / close[1 bars ago] - 1",
+      "warmup_bars": 1
+    },
+    {
+      "name": "4h__ret_6",
+      "group": "context_returns",
+      "timeframe": "4h",
+      "description": "[4h, last CLOSED 4h candle] close / close[6 bars ago] - 1",
+      "warmup_bars": 6
+    },
+    {
+      "name": "4h__dist_ema_20",
+      "group": "context_trend",
+      "timeframe": "4h",
+      "description": "[4h, last CLOSED 4h candle] close / EMA20 - 1",
+      "warmup_bars": 93
+    },
+    {
+      "name": "4h__dist_ema_50",
+      "group": "context_trend",
+      "timeframe": "4h",
+      "description": "[4h, last CLOSED 4h candle] close / EMA50 - 1",
+      "warmup_bars": 231
+    },
+    {
+      "name": "4h__rsi_14",
+      "group": "context_momentum",
+      "timeframe": "4h",
+      "description": "[4h, last CLOSED 4h candle] Wilder RSI(14), 0-100",
+      "warmup_bars": 126
+    },
+    {
+      "name": "4h__adx_14",
+      "group": "context_trend",
+      "timeframe": "4h",
+      "description": "[4h, last CLOSED 4h candle] Wilder ADX(14), 0-100",
+      "warmup_bars": 251
+    },
+    {
+      "name": "4h__di_spread_14",
+      "group": "context_trend",
+      "timeframe": "4h",
+      "description": "[4h, last CLOSED 4h candle] +DI - -DI",
+      "warmup_bars": 126
+    },
+    {
+      "name": "4h__atr_pct_14",
+      "group": "context_volatility",
+      "timeframe": "4h",
+      "description": "[4h, last CLOSED 4h candle] Wilder ATR(14) / close",
+      "warmup_bars": 126
+    },
+    {
+      "name": "1d__ret_1",
+      "group": "context_returns",
+      "timeframe": "1d",
+      "description": "[1d, last CLOSED 1d candle] close / close[1 bars ago] - 1",
+      "warmup_bars": 1
+    },
+    {
+      "name": "1d__ret_6",
+      "group": "context_returns",
+      "timeframe": "1d",
+      "description": "[1d, last CLOSED 1d candle] close / close[6 bars ago] - 1",
+      "warmup_bars": 6
+    },
+    {
+      "name": "1d__dist_ema_20",
+      "group": "context_trend",
+      "timeframe": "1d",
+      "description": "[1d, last CLOSED 1d candle] close / EMA20 - 1",
+      "warmup_bars": 93
+    },
+    {
+      "name": "1d__dist_ema_50",
+      "group": "context_trend",
+      "timeframe": "1d",
+      "description": "[1d, last CLOSED 1d candle] close / EMA50 - 1",
+      "warmup_bars": 231
+    },
+    {
+      "name": "1d__rsi_14",
+      "group": "context_momentum",
+      "timeframe": "1d",
+      "description": "[1d, last CLOSED 1d candle] Wilder RSI(14), 0-100",
+      "warmup_bars": 126
+    },
+    {
+      "name": "1d__adx_14",
+      "group": "context_trend",
+      "timeframe": "1d",
+      "description": "[1d, last CLOSED 1d candle] Wilder ADX(14), 0-100",
+      "warmup_bars": 251
+    },
+    {
+      "name": "1d__di_spread_14",
+      "group": "context_trend",
+      "timeframe": "1d",
+      "description": "[1d, last CLOSED 1d candle] +DI - -DI",
+      "warmup_bars": 126
+    },
+    {
+      "name": "1d__atr_pct_14",
+      "group": "context_volatility",
+      "timeframe": "1d",
+      "description": "[1d, last CLOSED 1d candle] Wilder ATR(14) / close",
+      "warmup_bars": 126
+    }
+  ],
+  "params": {
+    "return_periods": [
+      1,
+      3,
+      6,
+      12,
+      24
+    ],
+    "momentum_period": 48,
+    "ema_spans": [
+      9,
+      20,
+      50,
+      200
+    ],
+    "ema_spread_pairs": [
+      [
+        9,
+        20
+      ],
+      [
+        20,
+        50
+      ],
+      [
+        50,
+        200
+      ]
+    ],
+    "rsi_period": 14,
+    "macd": {
+      "fast": 12,
+      "slow": 26,
+      "signal": 9
+    },
+    "bollinger": {
+      "period": 20,
+      "num_std": 2.0,
+      "ddof": 1
+    },
+    "atr_period": 14,
+    "adx_period": 14,
+    "volatility_windows": [
+      24,
+      168
+    ],
+    "range_window": 24,
+    "volume_window": 20,
+    "convergence_tolerance": 0.0001
+  },
+  "context": {
+    "timeframes": [
+      "4h",
+      "1d"
+    ],
+    "features": [
+      "ret_1",
+      "ret_6",
+      "dist_ema_20",
+      "dist_ema_50",
+      "rsi_14",
+      "adx_14",
+      "di_spread_14",
+      "atr_pct_14"
+    ],
+    "max_staleness_bars": 1
+  },
+  "data_requirements": {
+    "input_columns": [
+      "timestamp",
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume"
+    ],
+    "timestamp": "candle open time, UTC epoch ms, aligned to the timeframe grid",
+    "candles": "closed candles only, validated by app.data.validation",
+    "price_unit": "quote currency (USDT)",
+    "volume_unit": "base asset; only used through unit-free ratios",
+    "raw_price_or_volume_features": false,
+    "min_history_bars": {
+      "1h": 923,
+      "4h": 252,
+      "1d": 252
+    },
+    "gap_policy": "indicators restart after a missing candle; rows inside a warm-up are NaN",
+    "context_alignment": "a base row closing at T uses only context candles closed at or before T"
+  }
+}

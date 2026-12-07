@@ -8,7 +8,8 @@ Phase plan: see PROJECT_AUDIT.md §8. Each phase is reported before the next sta
 | 1. Audit | ✅ Done | baseline |
 | 2. Critical fixes (C1, C2, C5, C7 + C8) | ✅ Done | see log |
 | 3. Centralized market data service | ✅ Done | see log |
-| 4. Centralized feature engineering | ⏳ Next | |
+| 4. Centralized feature engineering | ✅ Done | see log |
+| 5. ML engine | ⏳ Next (awaiting approval) | |
 | 3–15 | Not started | |
 
 ## Phase 0 — 2026-12-07
@@ -91,3 +92,28 @@ incremental update = 1 request, 0 duplicate rows; `main.py` cycle runs end-to-en
 
 Not done (by design): no model trained, `ai/sol_model.joblib` unchanged. Training still uses the
 legacy yfinance CSV until Phase 4/5 switches it to this service.
+
+## Phase 4 — 2026-12-07
+
+`app/features/` — single indicator implementation, versioned JSON schema `sol_ta@1.0.0#3eaf836965d6`
+(47 scale-free features: 31 base 1h + 8 context each for 4h and 1d), leak-free multi-timeframe
+alignment, `FeatureService` on top of the market data service. Docs: `docs/FEATURES.md`.
+
+- `live_feed.create_features` now delegates to `app.features.legacy` (same 27 legacy features for
+  the existing model, built from the central indicators; ~430 lines of duplicated math removed).
+- `features/indicators.py` (yfinance training script) moved to `legacy/features/`.
+- 1d history extended to 1,200 days (2 requests) so 1d context warm-up does not cut the 1h dataset.
+- Bugs found by the new tests: schema builder aliased module defaults (mutations leaked between
+  calls); test helper produced a wrong-length array for n=0. Both fixed.
+
+Real data (1h, 2024-12-07 → 2026-12-07): 17,520 rows, 16,515 fully valid, 1,005 invalid — all
+warm-up (no gaps). First fully valid row 2025-01-18 15:00 UTC. Build time 0.09 s.
+
+Verification: 152 offline tests pass (63 new feature tests) + 5 network tests; look-ahead tests
+killed 4/4 injected leaks (mutation check); legacy adapter identical to old code (rtol 1e-13) and
+live `main.py` output unchanged (MACD signal 0.347939, confidence 55.20%); multi-timeframe
+alignment validated on all real rows (only closed, latest closed, closes match 1h rebuild) and a
+200-row point-in-time replay matched exactly. Benchmarks: 500k 5m candles 0.46 s; 500k 1h full
+frame 0.54 s (187 MiB); live window 43 ms.
+
+Not done (by design): no model trained; `ai/sol_model.joblib` unchanged.

@@ -19,10 +19,23 @@ app/                      new modular code (grows phase by phase)
     ├── store.py          Parquet cache, atomic writes, embedded metadata
     ├── service.py        MarketDataService: backfill / update / read
     └── __main__.py       CLI: python -m app.data {backfill,update,info}
+└── features/             Phase 4: centralized feature engineering (docs/FEATURES.md)
+    ├── indicators.py     THE only indicator implementation (EMA, Wilder, RSI, MACD, BB, ATR, ADX, ...)
+    ├── warmup.py         convergence-based warm-up lengths
+    ├── definitions.py    feature registry + default params (generates the schema)
+    ├── schema.py         versioned JSON schema: load, consistency check, hash, column validation
+    ├── schemas/ta_v1.json  sol_ta@1.0.0 — 47 features (31 base 1h + 8 x {4h, 1d} context)
+    ├── pipeline.py       compute_features / build_feature_frame / training_matrix / inference_row
+    ├── multitimeframe.py leak-free alignment of closed higher-timeframe candles
+    ├── service.py        FeatureService: build_dataset (history) / latest (live)
+    ├── legacy.py         v0 27-feature set for the existing model, built from indicators.py
+    └── __main__.py       CLI: python -m app.features {schema,stats,latest}
 
 legacy root modules       main.py, live_feed.py, ai/, strategy/, backtest/, paper/, gui/
                           (replaced progressively; see PROJECT_AUDIT.md §8)
 legacy/                   superseded files, kept for reference
+scripts/bench_features.py feature pipeline benchmark
+docs/FEATURES.md          feature schema documentation
 tests/                    pytest; tests/network/* run only with -m network
 ```
 
@@ -49,10 +62,34 @@ ParquetCandleStore ── data/cache/<exchange>/<BASE_QUOTE>/<tf>.parquet (zstd)
                       atomic tmp+rename · metadata in Parquet key-value footer
       ▼
 MarketDataService.get_candles / get_latest_closed
-      ├─► live_feed.get_market_data → legacy create_features → predictor (today)
-      ├─► centralized feature module (Phase 4)
-      └─► training + backtesting (Phases 5, 8)
+      ├─► live_feed.get_market_data → app.features.legacy (v0) → predictor (current model)
+      └─► FeatureService (Phase 4) → sol_ta features → training / backtest / live / paper (Phases 5–9)
 ```
+
+## 2b. Feature flow (Phase 4)
+
+```
+MarketDataService.get_candles(1h, 4h, 1d)          closed, validated candles
+      │
+      ▼
+compute_features(candles, tf, schema)               per timeframe
+      │  validate_candles (corrupt → error)
+      │  split into contiguous segments at gaps
+      │  indicators.py on each segment (vectorized, causal)
+      │  warm-up rows per segment → NaN; inf → NaN
+      ▼
+align_context (4h, 1d → 1h rows)                    merge_asof on close times:
+      │                                             ctx candle T usable iff T+ctx ≤ t+base;
+      │                                             stale (missing) context → NaN
+      ▼
+build_feature_frame → schema.validate_columns       47 columns in schema order
+      ├─► training_matrix   drop invalid rows (counted, never filled)
+      └─► inference_row     latest closed candle only; any NaN → FeatureUnavailableError
+```
+
+Live inference (`FeatureService.latest`) recomputes only `min_history_bars`
+(1h 923, 4h 252, 1d 252) — about 43 ms — and requires the row to be the most
+recent closed 1h candle.
 
 ### Candle schema (canonical)
 
@@ -85,6 +122,12 @@ MarketDataService.get_candles / get_latest_closed
 | D6 | Volume is stored in base units and recorded in metadata. | Prevents a repeat of audit C3. Phase 4 features will use volume ratios and z-scores, not raw volume. |
 | D7 | On overlap, the newer fetch wins and the change is logged as `store.revised_candles`. | Exchanges occasionally revise recent bars. A warning keeps the change visible. |
 | D8 | `CcxtExchangeSource.now_ms()` uses the host clock. | The closed-candle cut-off depends on it, so a skewed clock is a risk. Phase 13 adds a clock-skew health check. |
+| D9 | Warm-up = bars until the EMA/Wilder seed weight < 1e-4 | live (short window) and training (full history) agree within ~2e-4; costs 923 1h bars of history |
+| D10 | Indicators restart at gaps (segment-wise) | an EMA bridging a hole mixes unrelated regimes; cost is a fresh warm-up after each gap |
+| D11 | JSON schema generated from code, then authoritative + self-checking | one editable source (definitions.py), but runtime cannot silently diverge from the file |
+| D12 | Context = 8 compact features per 4h/1d, prefixed `4h__`/`1d__` | EMA-200 on 1d would need 922 days; compact set needs 252 bars |
+| D13 | Legacy 27-feature set kept as an adapter over indicators.py | keeps the existing model usable without retraining and without duplicate math |
+| D14 | RSI with zero average loss = 100; flat price = NaN | mathematically defined value vs. genuinely undefined; never 0/50 by convention |
 
 ## 4. Running
 
@@ -94,5 +137,9 @@ docker compose run --rm dev pytest -m network           # live Binance checks
 docker compose run --rm dev python -m app.data backfill --timeframe 1h 4h 1d --days 730
 docker compose run --rm dev python -m app.data update --timeframe 1h
 docker compose run --rm dev python -m app.data info --timeframe 1h
+docker compose run --rm dev python -m app.features stats    # missing-value stats on cached history
+docker compose run --rm dev python -m app.features latest   # live feature row (latest closed candle)
+docker compose run --rm dev python -m app.features schema   # show schema id
+docker compose run --rm dev python scripts/bench_features.py
 docker compose run --rm dev python main.py              # hourly paper-only loop
 ```
