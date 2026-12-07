@@ -7,7 +7,8 @@ Phase plan: see PROJECT_AUDIT.md §8. Each phase is reported before the next sta
 | 0. Safety net (git, Docker, pinned deps) | ✅ Done | see log |
 | 1. Audit | ✅ Done | baseline |
 | 2. Critical fixes (C1, C2, C5, C7 + C8) | ✅ Done | see log |
-| 3. Data service (Binance, closed candles, cache) | ⏳ Next | |
+| 3. Centralized market data service | ✅ Done | see log |
+| 4. Centralized feature engineering | ⏳ Next | |
 | 3–15 | Not started | |
 
 ## Phase 0 — 2026-12-07
@@ -58,3 +59,35 @@ accuracy 37.86%, macro-F1 0.31. Always predicting HOLD scores 38.2% on the same 
 so the current model shows **no edge**. Addressed in Phases 3–5 (C3 data source, scale-free features, baselines).
 
 Still open from audit: C3 (data source/volume scale), C4 (in-sample backtest), C6 (GUI zero-fill), technical debt.
+
+## Phase 3 — 2026-12-07
+
+New package `app/` (see ARCHITECTURE.md): `app/config.py`, `app/core/logging.py`,
+`app/data/{timeframes,exchange,validation,store,service,__main__}.py`.
+
+- Binance via ccxt, public endpoints only; retries with backoff on network/rate-limit errors.
+- Strict validation (OHLC, non-finite, non-positive, negative volume, off-grid, conflicting dups → error;
+  identical dups deduped; forming candle dropped; gaps reported, never filled).
+- Parquet cache `data/cache/binance/SOL_USDT/<tf>.parquet` (git-ignored, 636 KB total) with embedded metadata;
+  incremental updates; atomic writes.
+- `live_feed.get_market_data` now reads through the service (same output columns; `ccxt` no longer imported there).
+- `data/collector.py` (yfinance) moved to `legacy/data/` — nothing imported it.
+- Dependency added: `pyarrow==26.0.1`. Image 867 MB → 1.1 GB.
+- Bug found by tests: in ccxt 4.5 `RateLimitExceeded` is not a `DDoSProtection` subclass; fixed.
+
+Historical data (backfill 2026-12-07, 730 days):
+
+| TF | Candles | First (UTC) | Last closed (UTC) | Missing | Requests |
+|---|---|---|---|---|---|
+| 1h | 17,520 | 2024-12-07 18:00 | 2026-12-07 17:00 | 0 | 18 |
+| 4h | 4,380 | 2024-12-07 16:00 | 2026-12-07 12:00 | 0 | 5 |
+| 1d | 730 | 2024-12-07 | 2026-12-06 | 0 | 1 |
+
+5m / 15m: supported and network-tested; backfilled on demand only (disk).
+
+Verification: 89 offline tests pass (+5 network tests pass with `-m network`); stored data
+re-validated independently; 1h aggregated to 4h matches Binance 4h exactly on 4,379 bars;
+incremental update = 1 request, 0 duplicate rows; `main.py` cycle runs end-to-end from the cache.
+
+Not done (by design): no model trained, `ai/sol_model.joblib` unchanged. Training still uses the
+legacy yfinance CSV until Phase 4/5 switches it to this service.

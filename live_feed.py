@@ -1,8 +1,18 @@
 import os
-import ccxt
+import sys
+
 import pandas as pd
 import numpy as np
 from datetime import datetime, timezone
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+
+from app.core.logging import configure_logging
+from app.data.service import build_default_service, to_legacy_frame
+from app.data.validation import find_gaps
 
 
 # ============================================================
@@ -15,9 +25,21 @@ from datetime import datetime, timezone
 # CONFIG
 # ============================================================
 
-EXCHANGE = ccxt.binance({
-    "enableRateLimit": True
-})
+# Candles come from the centralized data service (app/data):
+# Binance public data, validated, closed candles only, Parquet-cached.
+_SERVICE = None
+
+
+def _get_service():
+
+    global _SERVICE
+
+    if _SERVICE is None:
+
+        configure_logging()
+        _SERVICE = build_default_service()
+
+    return _SERVICE
 
 SYMBOL = "SOL/USDT"
 TIMEFRAME = "1h"
@@ -73,93 +95,38 @@ def get_market_data():
 
     try:
 
-        candles = EXCHANGE.fetch_ohlcv(
+        # ----------------------------------------------------
+        # Incremental cache update + latest CLOSED candles.
+        # Validation, retries and the forming-candle cut-off
+        # (C5) happen inside the data service.
+        # ----------------------------------------------------
+
+        candles = _get_service().get_latest_closed(
             SYMBOL,
-            timeframe=TIMEFRAME,
-            limit=CANDLE_LIMIT
+            TIMEFRAME,
+            CANDLE_LIMIT
         )
 
-        if not candles:
-
-            raise ValueError(
-                "No market data received from Binance."
-            )
-
-        df = pd.DataFrame(
-            candles,
-            columns=[
-                "timestamp",
-                "Open",
-                "High",
-                "Low",
-                "Close",
-                "Volume"
-            ]
-        )
-
-        # ----------------------------------------------------
-        # Convert timestamp
-        # ----------------------------------------------------
-
-        # Drop the still-forming candle (C5)
-        df = drop_incomplete_candles(
-            df,
-            timeframe_ms=EXCHANGE.parse_timeframe(TIMEFRAME) * 1000,
-            now_ms=EXCHANGE.milliseconds()
-        )
-
-        df["Datetime"] = pd.to_datetime(
-            df["timestamp"],
-            unit="ms",
-            utc=True
-        )
-
-        # Remove unnecessary timestamp column
-        df = df.drop(
-            columns=["timestamp"]
-        )
-
-        # ----------------------------------------------------
-        # Convert numeric columns
-        # ----------------------------------------------------
-
-        numeric_columns = [
-            "Open",
-            "High",
-            "Low",
-            "Close",
-            "Volume"
-        ]
-
-        for column in numeric_columns:
-
-            df[column] = pd.to_numeric(
-                df[column],
-                errors="coerce"
-            )
-
-        # ----------------------------------------------------
-        # Remove invalid rows
-        # ----------------------------------------------------
-
-        df = df.replace(
-            [np.inf, -np.inf],
-            np.nan
-        )
-
-        df = df.dropna(
-            subset=numeric_columns
-        )
-
-        if len(df) < 60:
+        if len(candles) < 60:
 
             raise ValueError(
                 "Not enough candles for feature calculation."
             )
 
-        # ----------------------------------------------------
-        # Save raw live data
-        # ----------------------------------------------------
+        # Features assume consecutive candles: warn about gaps
+        gaps = find_gaps(
+            candles["timestamp"],
+            TIMEFRAME
+        )
+
+        if gaps:
+
+            print(
+                f"WARNING: {sum(g.missing for g in gaps)} missing "
+                f"candle(s) in the live window; features may be distorted."
+            )
+
+        df = to_legacy_frame(candles)
 
         df.to_csv(
             RAW_OUTPUT_FILE,
@@ -171,29 +138,12 @@ def get_market_data():
 
         latest = df.iloc[-1]
 
-        print(
-            f"Time       : {latest['Datetime']}"
-        )
-
-        print(
-            f"Open       : ${latest['Open']:.4f}"
-        )
-
-        print(
-            f"High       : ${latest['High']:.4f}"
-        )
-
-        print(
-            f"Low        : ${latest['Low']:.4f}"
-        )
-
-        print(
-            f"Close      : ${latest['Close']:.4f}"
-        )
-
-        print(
-            f"Volume     : {latest['Volume']:.2f}"
-        )
+        print(f"Time       : {latest['Datetime']}")
+        print(f"Open       : ${latest['Open']:.4f}")
+        print(f"High       : ${latest['High']:.4f}")
+        print(f"Low        : ${latest['Low']:.4f}")
+        print(f"Close      : ${latest['Close']:.4f}")
+        print(f"Volume     : {latest['Volume']:.2f}")
 
         print("-" * 60)
 
