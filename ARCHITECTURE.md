@@ -18,7 +18,8 @@ app/                      new modular code (grows phase by phase)
     ├── validation.py     strict candle validation, gap detection
     ├── store.py          Parquet cache, atomic writes, embedded metadata
     ├── service.py        MarketDataService: backfill / update / read
-    └── __main__.py       CLI: python -m app.data {backfill,update,info}
+    ├── snapshot.py       Phase 7: DataSnapshot (close-time --end bound, fingerprints), read-only SnapshotMarketData
+    └── __main__.py       CLI: python -m app.data {backfill,update,info,snapshot,verify-snapshot}
 └── features/             Phase 4: centralized feature engineering (docs/FEATURES.md)
     ├── indicators.py     THE only indicator implementation (EMA, Wilder, RSI, MACD, BB, ATR, ADX, ...)
     ├── warmup.py         convergence-based warm-up lengths
@@ -42,7 +43,8 @@ app/                      new modular code (grows phase by phase)
     ├── registry.py       ModelRegistry: versioned model.joblib + metadata.json, hash + schema checks on load
     ├── predictor.py      ModelPredictor for registered models (NOT wired to trading)
     ├── report.py         Markdown report renderer
-    └── __main__.py       CLI: python -m app.ml run
+    ├── runner.py         Phase 7: snapshot-pinned runs, no-overwrite outputs, reproduce + deep compare
+    └── __main__.py       CLI: python -m app.ml {run,dataset,reproduce}
 └── smc/                  Phase 6: SMC market-structure engine, analysis only (docs/SMC.md, docs/SMC_RULES.md)
     ├── config.py         SMCConfig (all thresholds, validated, hashed id), ENGINE_VERSION smc@1.0.0
     ├── types.py          SMCObject / Transition: detection_ts, confirmation_ts, timestamped lifecycle
@@ -61,6 +63,18 @@ app/                      new modular code (grows phase by phase)
     ├── verify.py         replay + future-perturbation non-repainting checks
     ├── service.py        SMCService: candles from MarketDataService, closed by as_of only
     └── __main__.py       CLI: python -m app.smc {report,stats,mtf,chart,verify}
+└── signals/              Phase 7: signal engine, analysis only (docs/SIGNALS.md, docs/SIGNAL_RULES.md)
+    ├── config.py         SignalConfig (all thresholds, validated, hashed id), ENGINE_VERSION signals@1.0.0
+    ├── types.py          Signal (content hash, executable=False), SignalDecision, Gate, MLPrediction
+    ├── rules.py          gates G2-G8: SMC, HTF, ML, technical, volatility, risk/reward, confidence
+    ├── engine.py         SignalEngine.evaluate: G1 data checks, both directions, G9 duplicates
+    ├── history.py        build_context (once per series), inputs_at, run_history, latest_decision
+    ├── ml_source.py      RegistryMLSource, default-candidate rule, training-period guard
+    ├── validation.py     SignalValidator V1-V8 (pre-risk checks)
+    ├── interfaces.py     Phase 8 contract: RiskValidator protocol, RiskDecision, PaperOrderIntent
+    ├── verify.py         replay + future-perturbation checks for decision series
+    ├── service.py        SignalService: live cache or snapshot → decisions
+    └── __main__.py       CLI: python -m app.signals {latest,history,verify}
 
 legacy root modules       main.py, live_feed.py, ai/, strategy/, backtest/, paper/, gui/
                           (replaced progressively; see PROJECT_AUDIT.md §8)
@@ -68,10 +82,14 @@ legacy root modules       main.py, live_feed.py, ai/, strategy/, backtest/, pape
 legacy/                   superseded files, kept for reference
 scripts/bench_features.py feature pipeline benchmark
 scripts/bench_smc.py      SMC engine benchmark
+scripts/bench_signals.py  signal engine benchmark (Phase 5 snapshot)
+data/snapshots/           committed snapshot manifests (phase5_ml.json pins the Phase 5 data)
 docs/FEATURES.md          feature schema documentation
 docs/ML.md                ML protocol, written before the real-data run (sha256 stored in results)
 docs/SMC.md, SMC_RULES.md SMC overview / exact detection rules
-docs/reports/             evaluation reports (phase5_ml_*, phase6_smc_results.md/.json)
+docs/DATA_SNAPSHOTS.md    reproducible data snapshots
+docs/SIGNALS.md, SIGNAL_RULES.md signal engine overview / exact decision rules
+docs/reports/             evaluation reports (phase5_ml_*, phase6_smc_results.*, phase7_signals_results.*)
 models/registry/          candidate models: metadata.json + index.json committed, *.joblib git-ignored
 tests/                    pytest; tests/network/* run only with -m network
 ```
@@ -181,6 +199,28 @@ analyse(all).as_of(T)`) and future perturbation, on synthetic and real data.
 Nothing in `app/smc` is imported by `main.py`, the strategy, the risk manager
 or `app/ml`.
 
+## 2e. Snapshot and signal flow (Phase 7)
+
+```
+data/snapshots/<name>.json  end_ms (close-time bound), per-TF start + sha256, fingerprint
+      ▼
+SnapshotMarketData      verifies fingerprints · serves snapshot candles only · clock frozen at end_ms · read-only
+      ├─► app.ml runner      dataset fingerprint · new run folder · reproduce = re-run + deep compare
+      ▼
+SignalService ─► build_context: SMC (1h/4h/1d) · features · ML probabilities (rounded to 12 dp)
+      ▼
+SignalEngine.evaluate    G1 data → per direction G2 SMC · G3 HTF · G4 ML · G5 technical · G6 volatility
+                         · G7 stop/target/net R:R · G8 confidence → G9 duplicates → BUY | SELL | HOLD
+      ▼
+SignalValidator V1-V8 ─► RiskValidator (protocol only; Phase 8) ─► PaperOrderIntent (paper only)
+```
+
+A decision at the close of candle t is a pure function of candles closed by t
+and of passes in the previous 168 candles. Replay and future perturbation are
+checked on synthetic and real data (`app/signals/verify.py`). Nothing in
+`app/signals` is imported by `main.py`, the strategy or the legacy risk
+manager. No component creates or sends orders.
+
 ### Candle schema (canonical)
 
 | column | dtype | meaning |
@@ -236,7 +276,16 @@ or `app/ml`.
 | D30 | Multi-timeframe alignment reuses `align_context`; a missing HTF candle gives NaN, not a stale state; `view_at` and `alignment_frame` are cross-checked | one leak-free join for features and SMC; two independent implementations must agree |
 | D31 | Confluence is a report, not a signal: hand-set weights, a reason and evidence per factor, `analysis_only`, `orders_created: 0` | the user's instruction; no SMC rule has a measured edge yet, so nothing may trade on it |
 | D32 | Real-data regression (SOL/USDT 1h 2025 Q1) pins counts, a lifecycle digest and sampled prices; rule changes require an `ENGINE_VERSION` bump | silent behaviour changes in detection would otherwise go unnoticed |
-| D33 | Phase 6 backfilled 5m and 15m (365 days) but did not refresh the 1h/4h/1d cache | `python -m app.ml run` uses the whole cache; new candles would change a re-run of the committed Phase 5 results |
+| D33 | Phase 6 backfilled 5m and 15m (365 days) but did not refresh the 1h/4h/1d cache | `python -m app.ml run` used the whole cache; new candles would change a re-run of the committed Phase 5 results. **Resolved in Phase 7** by D34–D36: Phase 5 is pinned by `data/snapshots/phase5_ml.json`, reproduced exactly, and the cache was then updated |
+| D34 | Data snapshots: a close-time `end_ms` bound, a per-timeframe pinned start, a sha256 per timeframe, and explicit-UTC parsing only | a candle that was still forming at `end` must not enter; a later backfill must not change a pinned dataset; time-zone-dependent boundaries are rejected |
+| D35 | Every `app.ml run` is pinned (the default end is the last cached close) and writes a new run folder; `--publish` refuses to overwrite; `reproduce` checks the dataset fingerprint before re-running | committed experiment results and model artifacts are never overwritten; a re-run is checkable number by number |
+| D36 | `SnapshotMarketData` freezes the clock at `end_ms` and is read-only | the same services (features, SMC, signals) run on history exactly as they run live, with no way to download or leak newer data |
+| D37 | Signal decision = a conjunction of independent gates; ML probabilities, SMC points, technical checks, HTF agreement and R:R are never averaged; confidence = count of strong families | the user's instruction; unrelated scales cannot be meaningfully averaged, and each rejection keeps a code and reason |
+| D38 | ML lean `P(d)/(P(BUY)+P(SELL))`, default mode `veto`, in-sample candles unavailable | class-balanced models put ~40% on HOLD, so absolute thresholds removed every signal; Phase 5 found no edge, so the model may block but not create a setup; training-period predictions are not evidence |
+| D39 | ML probabilities rounded to 12 decimals | `predict_proba` differs in the last bits with batch size and thread order; rounding makes a candle's decision independent of how much history was predicted |
+| D40 | Duplicates are judged on passes in the previous 168 candles, not on emitted signals | a pure function of a fixed window, so a live decision that replays only the window equals the full-history decision exactly |
+| D41 | The HTF confluence factor is weighted 0 inside the signal SMC score; HTF agreement is the separate G3 gate | the same evidence must not be counted twice |
+| D42 | Phase 7 ships the risk contract (`RiskValidator` protocol, `PaperOrderIntent.from_approval`) but no implementation and no executor | a signal cannot become an order without independent risk approval; the risk engine is Phase 8 |
 
 ## 4. Running
 
@@ -250,10 +299,17 @@ docker compose run --rm dev python -m app.features stats    # missing-value stat
 docker compose run --rm dev python -m app.features latest   # live feature row (latest closed candle)
 docker compose run --rm dev python -m app.features schema   # show schema id
 docker compose run --rm dev python scripts/bench_features.py
-docker compose run --rm dev python -m app.ml run        # Phase 5 experiment → docs/reports/, models/registry/
+docker compose run --rm dev python -m app.data snapshot --end 2026-12-07T18:00:00Z --name NAME --write   # pin data
+docker compose run --rm dev python -m app.data verify-snapshot --manifest data/snapshots/phase5_ml.json
+docker compose run --rm dev python -m app.ml run --end 2026-12-07T18:00:00Z   # pinned run → models/registry/experiments/<run_id>/
+docker compose run --rm dev python -m app.ml reproduce --reference docs/reports/phase5_ml_results.json --snapshot data/snapshots/phase5_ml.json
 docker compose run --rm dev python -m app.smc stats --timeframe 5m 15m 1h 4h 1d   # SMC object counts
 docker compose run --rm dev python -m app.smc report --base 1h --htf 4h 1d           # confluence report (analysis only)
 docker compose run --rm dev python -m app.smc verify --timeframe 1h --cuts 50        # non-repainting check on real data
 docker compose run --rm dev python scripts/bench_smc.py
+docker compose run --rm dev python -m app.signals latest --refresh                   # latest decision (analysis only)
+docker compose run --rm dev python -m app.signals history --snapshot data/snapshots/phase5_ml.json --out /tmp/s.jsonl
+docker compose run --rm dev python -m app.signals verify --snapshot data/snapshots/phase5_ml.json --bars 500 --cuts 12
+docker compose run --rm dev python scripts/bench_signals.py
 docker compose run --rm dev python main.py              # hourly paper-only loop
 ```

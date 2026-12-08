@@ -11,8 +11,9 @@ Phase plan: see PROJECT_AUDIT.md §8. Each phase is reported before the next sta
 | 4. Centralized feature engineering | ✅ Done | see log |
 | 5. ML engine | ✅ Done — verdict: **no proven edge** | see log |
 | 6. SMC engine | ✅ Done — analysis only, non-repainting verified; no edge claimed | see log |
-| 7. Signal and risk engines | ⏳ Next (awaiting approval) | |
-| 8–15 | Not started | |
+| 7. Data snapshots + signal engine | ✅ Done — analysis only, non-repainting verified; no edge claimed | see log |
+| 8. Backtester and risk engine | ⏳ Next (awaiting review of Phase 7) | |
+| 9–15 | Not started | |
 
 ## Phase 0 — 2026-12-07
 
@@ -334,3 +335,105 @@ and the guard test passes.
 - Nothing in `app/smc` is imported by `main.py`, the strategy, the risk manager or `app/ml`.
 - No orders and no signals are produced.
 - The ML models and the legacy `ai/sol_model.joblib` (sha256 `6590e3f8…`, matches the baseline) are untouched.
+
+## Phase 7 — 2026-12-08
+
+Phase 7 has two parts:
+- **reproducible data snapshots** (`--end`);
+- a centralized **signal engine** (`app/signals`), for analysis only.
+
+Docs: `docs/DATA_SNAPSHOTS.md`, `docs/SIGNALS.md`, `docs/SIGNAL_RULES.md`. Results: `docs/reports/phase7_signals_results.md/.json`.
+
+**Part A: data snapshots** (`app/data/snapshot.py`, `app/ml/runner.py`)
+- **Boundary.** `--end` is a close-time bound: a candle is included iff `start[tf] ≤ open` and `open + tf ≤ end`. Each timeframe's start is pinned.
+- **Time input.** Explicit UTC only: naive, date-only and non-UTC inputs are rejected.
+- **Fingerprints.** One sha256 per timeframe plus a snapshot fingerprint. Manifests live in `data/snapshots/`.
+- **Refusals.** A snapshot is refused if its end is in the future or the cache does not reach the end.
+- **`SnapshotMarketData`.** It verifies the fingerprints, serves only snapshot candles, freezes the clock at `end`, and is read-only.
+- **`app.ml run`.** Every run is pinned and writes a new folder under `models/registry/experiments/`. `--publish` refuses to overwrite, and `--no-register` is available. The command no longer writes `docs/reports/phase5_*`.
+- **`app.ml reproduce`.** It checks the dataset fingerprint, re-runs the experiment, and deep-compares every number with the stored results.
+- **Phase 5 pinned.** `data/snapshots/phase5_ml.json` (end 2026-12-07T18:00Z):
+  - the dataset fingerprint equals the recorded one;
+  - a full reproduction gave **0 differences** (exact comparison).
+- **Cache update.** After pinning, the 1h/4h/1d cache was updated (+11 / +3 / +1 candles, 0 revised). The snapshot still verifies.
+- **D33 is resolved.**
+
+**Parts B–F: signal engine** (`app/signals`, engine `signals@1.0.0`)
+- **Inputs.** Each decision at the close of a 1h candle combines:
+  - SMC on 1h, 4h and 1d (Phase 6);
+  - the `sol_ta` features, read as values only;
+  - the ML candidate's probabilities;
+  - volatility;
+  - structure-based stop, target and net R:R, from the Phase 5 `CostModel`.
+- **Gates.** G1 data checks come first; a failure gives no signal at all. Then G2–G8 run for each direction, then G9 duplicates. The result is BUY, SELL or HOLD with every required field, evidence, invalidation conditions and per-gate reason codes.
+- **No averaging.** ML confidence is separate from the SMC confluence points, and scores are never averaged. Confidence counts the strong evidence families (`calibrated: false`).
+- **ML defaults.**
+  - Mode is `veto`, with a scale-free lean.
+  - The default model is the candidate with the best *validation* balanced accuracy.
+  - Candles inside the training period are `unavailable`.
+  - Probabilities are rounded to 12 decimals, so a decision does not depend on batch size.
+- **Change made after looking at data.** The first draft (absolute P ≥ 0.40, `confirm` mode) produced no signals at all. It was changed to the lean and `veto`, based on probability distributions and counts only, never on returns (SIGNAL_RULES.md G4).
+- **Duplicates.** A duplicate is the same direction and setup that passed within the last 168 candles. This is a pure function of a window, so `latest` equals the full history exactly.
+- **Phase 8 contract.** Phase 7 adds `SignalValidator` (V1–V8), the `RiskValidator` protocol, `RiskDecision`, and `PaperOrderIntent.from_approval`. `from_approval` refuses anything not risk-approved for that exact signal and content hash. Phase 7 has no risk implementation and no executor, and `Signal.executable` is always `False`.
+
+**Results on the Phase 5 snapshot** (descriptive; outcomes deliberately not computed)
+- **ML veto,** out-of-sample period 2026-03-06 → 2026-12-07, 6,626 candles:
+  - 19 BUY and 17 SELL, about 3.6 a month;
+  - 0 unavailable;
+  - median net R:R 1.95.
+- **ML off,** 2022-12 → 2026-12, 35,039 candles:
+  - 107 BUY and 126 SELL, about 4.8 a month;
+  - 502 unavailable (feature warm-up and the 2023 gap).
+- **Gate funnel.** About 1% of candles pass every gate. The HTF gate and the net R:R gate remove the most.
+- **Non-repainting on real data.** Replay and future perturbation compared 3,608 decisions per mode (veto and off): **0 mismatches**.
+- **Live.** `latest --refresh` returned HOLD at 2026-12-08 05:00Z, with all failed gates listed.
+
+**Benchmarks**
+
+| Step | Time |
+|---|---|
+| Context for 35k candles | 0.7–0.9 s |
+| One evaluation | 4 ms |
+| Latest decision | about 1 s |
+| History | 150–180 decisions/s in the 2k-candle benchmark; about 290/s for the full 4-year run |
+
+**Tests**
+- **387 offline tests pass**, 69 of them new. They run in about 3 minutes.
+  - `tests/signals` (55):
+    - bullish, bearish and mirrored setups;
+    - ML/SMC conflicts in every mode;
+    - insufficient confidence;
+    - missing or invalid market data, features, HTF data and ML;
+    - in-sample ML;
+    - invalid stop, missing target, target inside costs, and R:R below the minimum;
+    - conflicting directions and duplicates;
+    - validator V1–V8: expired, drifted, tampered, future-dated and duplicate signals;
+    - the risk-contract guards;
+    - replay, perturbation and leak detection;
+    - `latest` equal to the full history;
+    - the snapshot service;
+    - a real-data regression against the golden file for 2025 Q1, 2,160 decisions.
+  - `tests/data_service/test_snapshot.py` (10): boundaries, UTC parsing, fingerprints, tamper detection, read-only behaviour.
+  - `tests/ml/test_reproducibility.py` (4, marked slow): identical runs from one snapshot after the cache grows, and no overwrites.
+- **9 network tests pass**, 2 of them new: a live latest decision and a live replay.
+- The guard test still passes: no indicator math exists outside `app/features/indicators.py`.
+
+**Fixed during the phase**
+- No signals came out under the absolute ML threshold. Fixed by the lean and `veto` (see above).
+- Real-data replay showed mismatches caused by last-bit `predict_proba` differences. Fixed by rounding the probabilities.
+- Two test expectations were wrong; the engine was correct in both:
+  - one opposing HTF trend correctly lowers confidence;
+  - a stop-widening test depended on the random walk, so it now uses a deterministic `min_stop_atr`.
+
+**Known limitations** (see `docs/SIGNALS.md` §7)
+- No edge is claimed. Thresholds are hand-set.
+- ML history covers only 9 months (training data runs up to 2026-03-06).
+- Stops and targets come from 1h levels only.
+- Entry is a reference close, not a fill.
+- There is no risk engine yet.
+- History runs at about 150–300 decisions/s.
+
+**Not done (by design)**
+- No orders, no exchange calls and no model deployment.
+- Nothing in `app/signals` is imported by `main.py`, the strategy or the legacy risk manager.
+- `ai/sol_model.joblib` (sha256 `6590e3f8…`), the registered models, the Phase 5 reports and `docs/ML.md` (protocol hash `98167a66…`) are unchanged.
