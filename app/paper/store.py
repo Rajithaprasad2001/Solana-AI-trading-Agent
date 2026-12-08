@@ -57,9 +57,15 @@ def now_iso() -> str:
 
 
 class PaperStore:
+    backend = "sqlite"
+
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)
         self._lock_fh = None
+
+    @property
+    def name(self) -> str:
+        return self.path.stem
 
     # ------------------------------------------------------------ plumbing
     def connect(self) -> sqlite3.Connection:
@@ -147,12 +153,41 @@ class PaperStore:
         finally:
             con.close()
 
+    # Named reads (shared with the PostgreSQL store; callers never pass SQL).
+    def equity_series(self) -> list[tuple[int, str]]:
+        return [(ts, eq) for ts, eq in self.query("SELECT ts, equity FROM equity ORDER BY ts")]
+
+    def recent_trades(self, limit: int = 10) -> list[dict]:
+        return [json.loads(r[0]) for r in self.query("SELECT data FROM trades ORDER BY exit_ts DESC LIMIT ?",
+                                                     (limit,))]
+
+    def latest_decision(self) -> dict | None:
+        rows = self.query("SELECT data FROM decisions ORDER BY close_ts DESC LIMIT 1")
+        return json.loads(rows[0][0]) if rows else None
+
+    def latest_event(self, kind: str) -> dict | None:
+        rows = self.query("SELECT data FROM events WHERE kind = ? ORDER BY seq DESC LIMIT 1", (kind,))
+        return json.loads(rows[0][0]) if rows else None
+
+    def tail_events(self, n: int) -> list[str]:
+        return [r[0] for r in reversed(self.query("SELECT data FROM events ORDER BY seq DESC LIMIT ?", (n,)))]
+
+    def tail_trades(self, n: int) -> list[str]:
+        return [r[0] for r in reversed(self.query("SELECT data FROM trades ORDER BY exit_ts DESC LIMIT ?", (n,)))]
+
+    def count(self, table: str) -> int:
+        if table not in ("events", "orders", "trades", "equity", "decisions"):
+            raise ValueError(table)
+        return self.query(f"SELECT COUNT(*) FROM {table}")[0][0]
+
     # -------------------------------------------------------------- writes
     def commit_candle(self, *, expected_last_ts: int | None, close_ts: int, state: dict, events: list[dict],
                       orders: list[dict], trades: list[dict], equity: tuple | None, decision: dict | None,
-                      fail_after: str | None = None) -> None:
+                      signal: dict | None = None, fail_after: str | None = None) -> None:
         """Persist one processed candle atomically. ``expected_last_ts`` guards against a concurrent writer
         or a replay: the stored state must still be the one this candle was processed from.
+        ``signal`` (the full signal record) is kept by the PostgreSQL store; the SQLite schema keeps only the
+        decision summary, exactly as in Phase 9.
         ``fail_after`` is a test hook that raises inside the transaction (crash simulation)."""
         con = self.connect()
         try:

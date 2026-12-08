@@ -14,7 +14,8 @@ Phase plan: see PROJECT_AUDIT.md §8. Each phase is reported before the next sta
 | 7. Data snapshots + signal engine | ✅ Done — analysis only, non-repainting verified; no edge claimed | see log |
 | 8. Risk management engine | ✅ Done — research defaults, paper only; no profitability claimed | see log |
 | 9. Event-driven backtesting + paper trading | ✅ Done — pre-registered test: **no evidence of an edge**; paper only | see log |
-| 10. FastAPI | ⏳ Next (awaiting review of Phase 9) | |
+| 10. PostgreSQL + FastAPI backend foundation | ✅ Done — opt-in DB, read-only API; Phase 9 results unchanged | branch `feature/phase10-backend` |
+| 11. (next) | ⏳ Awaiting review of Phase 10 | |
 | 11–15 | Not started | |
 
 ## Phase 0 — 2026-12-07
@@ -570,4 +571,32 @@ The primary hypothesis is **not supported**: there are too few trades, and the 9
 - 54 new tests.
 - Full offline suite: 564 pass.
 - Other phases' outputs are unchanged: `ai/sol_model.joblib`, the Phase 5/7/8 reports, the registered models and the risk engine behaviour. `RiskState.from_dict` is new and additive.
+
+## Phase 10 — 2026-12-08
+
+**PostgreSQL persistence and a read-only FastAPI backend.** Both are opt-in. SQLite stays the default paper store, and the simulation core has no database import (tested). Details: `docs/PHASE10_IMPLEMENTATION.md`, `docs/DATABASE.md`, `docs/API.md`.
+
+| Area | Result |
+|---|---|
+| Database | `app/db/`: SQLAlchemy 2.1, Alembic `0001` (12 tables), psycopg 3. Money is NUMERIC (exact Decimal), time is TIMESTAMPTZ UTC. Natural keys are unique and duplicates are refused, never overwritten. |
+| Paper | `PostgresPaperStore` (`--store postgres`): one transaction per candle, `FOR UPDATE` stale-writer check, advisory lock per account |
+| Importers | Parquet candles (35,060 × 1h, 8,765 × 4h, 1,721 × 1d) and the 38 Phase 9 runs. A re-import is a no-op; a conflicting candle aborts the import. |
+| Backtest runs | `run_id` is a UUID per execution; protocol hash and dataset / result fingerprints are separate, non-unique columns |
+| API | 12 GET endpoints under `/api/v1`, READ ONLY transactions, pagination, filters, validation, safe errors, request ids, CORS from the environment, OpenAPI |
+| Docker | `db` (no published port, health check, `pgdata` volume, password required) and `api` (127.0.0.1:8000, waits for a healthy db). `dev` is unchanged. |
+
+**Conflicts resolved**
+- Stop-loss, take-profit and liquidation fills have no order.
+- Fill ids did not exist.
+- Order ids repeat across accounts.
+- Backtest fingerprints cannot identify a run.
+- The monitor used raw SQL.
+
+All are resolved without changing simulation behaviour (D60–D65).
+
+**Verification**
+- The Phase 9 plan was re-run: **38/38 identical fingerprints**.
+- SQLite = PostgreSQL = backtester (spot and futures, with restarts).
+- The model hash, reports and protocol are unchanged.
+- Test counts are in the final report.
 

@@ -49,6 +49,14 @@ The state lives in `data/paper/<name>.sqlite` (git-ignored). This is the stdlib 
 | No concurrent writers | An exclusive non-blocking file lock is taken per step. A writer whose expected last candle is out of date is refused. |
 | No accidental reset | `init` refuses to overwrite an existing account file. |
 
+### PostgreSQL store (Phase 10, opt-in)
+
+Add `--store postgres` to any command to keep the account in PostgreSQL (`DATABASE_URL`) instead of SQLite. The default stays `--store sqlite`.
+
+- **Same contract, same results.** `PostgresPaperStore` keeps the same guarantees: one transaction per candle, refusal of stale writers, unique ids, one writer per account (via a PostgreSQL advisory lock), and accounts that are never overwritten. A test runs the same candles through both stores and the backtester; the results are identical.
+- **Extra records.** It also keeps the full signal record, order status changes, individual fills and portfolio snapshots, for the read-only API.
+- **Details:** see `docs/DATABASE.md`.
+
 ## 3. Commands
 
 ```bash

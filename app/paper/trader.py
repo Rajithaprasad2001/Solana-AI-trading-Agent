@@ -1,11 +1,12 @@
 """PaperTrader: live public market data -> signal engine -> risk engine -> simulated execution.
 
 It runs the SAME ``Simulation`` as the backtester, one newly closed candle at a
-time, and commits each candle atomically to ``PaperStore``. After a restart it
-continues from the last committed candle; candles that closed while it was
-down are processed in order (each with the signal decided at its own close),
-so the result equals an uninterrupted run (tested). There is no exchange
-client here: orders are simulated fills, never sent anywhere.
+time, and commits each candle atomically to ``PaperStore`` (SQLite, default) or
+``PostgresPaperStore`` (opt-in, Phase 10). After a restart it continues from
+the last committed candle; candles that closed while it was down are processed
+in order (each with the signal decided at its own close), so the result equals
+an uninterrupted run (tested). There is no exchange client here: orders are
+simulated fills, never sent anywhere.
 
 The kill switch starts DISABLED (Phase 8 default): until an operator enables
 it, every signal is evaluated and rejected with ``kill_switch_disabled``, while
@@ -44,6 +45,12 @@ def _decision_summary(close_ts: int, item) -> dict:
             "reasons": [r.get("code") for r in (sig.reasons or [])][:6], "issues": issues,
             "model_id": (sig.model or {}).get("model_id"), "engine_version": sig.engine_version,
             "config_id": sig.config_id}
+
+
+def _signal_record(sig) -> dict | None:
+    """Full signal (with its content hash) for stores that keep it (PostgreSQL)."""
+    to_dict = getattr(sig, "to_dict", None)
+    return to_dict() if to_dict is not None else None
 
 
 def _signal_of(item):
@@ -107,7 +114,8 @@ class PaperTrader:
                 sim.log.events.clear()
                 n_trades = len(sim.closed_trades)
                 item = decisions.get(c.close_ts)
-                sim.on_candle(c, _signal_of(item))
+                signal = _signal_of(item)
+                sim.on_candle(c, signal)
                 events = [e.to_dict() for e in sim.log.events]
                 orders = [e for e in events if e["kind"] == ORDER_SUBMITTED]
                 curve = sim.curve[-1]
@@ -115,7 +123,7 @@ class PaperTrader:
                 self.store.commit_candle(expected_last_ts=last, close_ts=c.close_ts, state=sim.to_state(),
                                          events=events, orders=orders, trades=sim.closed_trades[n_trades:],
                                          equity=equity_row, decision=_decision_summary(c.close_ts, item),
-                                         fail_after=crash)
+                                         signal=_signal_record(signal), fail_after=crash)
                 sim.curve.clear()
                 sim.closed_trades.clear()
                 last = c.close_ts
@@ -198,9 +206,7 @@ class LiveSignalProvider:
 
 
 def recent_risk_decision(store: PaperStore) -> dict | None:
-    import json
-    rows = store.query("SELECT data FROM events WHERE kind = ? ORDER BY seq DESC LIMIT 1", (RISK_DECISION,))
-    return json.loads(rows[0][0]) if rows else None
+    return store.latest_event(RISK_DECISION)
 
 
 __all__ = ["LiveSignalProvider", "PAPER_VERSION", "PaperTrader", "recent_risk_decision"]

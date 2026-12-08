@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from collections import OrderedDict
 
 from app.data.snapshot import iso_utc
@@ -33,17 +32,18 @@ def status(store: PaperStore, *, live_price=None, now_ms: int | None = None) -> 
     costs = Costs.from_config(trader.risk_config)
 
     days = OrderedDict()
-    for ts, eq in store.query("SELECT ts, equity FROM equity ORDER BY ts"):
+    for ts, eq in store.equity_series():
         days[iso_utc(ts - 1)[:10]] = eq
     daily, prev = [], meta["backtest_config"]["initial_balance"]
     for day, eq in list(days.items()):
         daily.append({"day": day, "equity": num(D(eq), 2), "pnl": num(D(eq) - D(prev), 2)})
         prev = eq
-    trades = [json.loads(r[0]) for r in store.query("SELECT data FROM trades ORDER BY exit_ts DESC LIMIT 10")]
-    dec = store.query("SELECT data FROM decisions ORDER BY close_ts DESC LIMIT 1")
+    trades = store.recent_trades(10)
+    dec = store.latest_decision()
     ks = sim.risk.kill_switch
     return {
-        "account": {"name": store.path.stem, "mode": acct.mode, "strategy": meta["strategy"], "real_orders": False,
+        "account": {"name": store.name, "store": store.backend, "mode": acct.mode, "strategy": meta["strategy"],
+                    "real_orders": False,
                     "initial_balance": meta["backtest_config"]["initial_balance"],
                     "equity": s(equity), "balance": s(balance), "available_balance": s(acct.available(marks)),
                     "realized_pnl": s(acct.realized_pnl),
@@ -55,7 +55,7 @@ def status(store: PaperStore, *, live_price=None, now_ms: int | None = None) -> 
         "market": {"symbol": symbol, "last_closed_candle_close": s(last_close),
                    "last_closed_candle_time": iso_utc(last), "live_price": s(D(live_price)) if live_price else None,
                    "price_used": "live ticker" if live_price is not None else "last closed candle"},
-        "current_signal": json.loads(dec[0][0]) if dec else None,
+        "current_signal": dec,
         "last_risk_decision": recent_risk_decision(store),
         "open_positions": positions,
         "pending_orders": [o.to_state() for o in sim.pending],

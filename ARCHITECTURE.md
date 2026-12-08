@@ -7,6 +7,7 @@ This document describes the current state and is updated each phase. For the ori
 - The platform uses public market-data endpoints only. No API key is passed to ccxt, and no code exists to place orders, read balances or make withdrawals.
 - The risk kill switch (`app.risk`) starts DISABLED and has no live mode.
 - Backtests and paper trading (`app.backtest`, `app.paper`) only simulate fills. Neither package imports ccxt or contains any order code; a test enforces this. Every signal passes the risk engine before it can become a simulated order.
+- The database and the API (`app.db`, `app.api`, Phase 10) are opt-in and read-only towards the outside world. The API has GET routes only, and each request runs in a READ ONLY transaction. PostgreSQL publishes no port. The simulation core never imports the database layer; a test enforces this.
 
 ## 1. Layout
 
@@ -106,7 +107,23 @@ app/paper/                Phase 9: paper trading on live public data (virtual po
     ├── store.py          PaperStore: SQLite, one transaction per candle, order_id primary key, writer lock
     ├── trader.py         PaperTrader (same Simulation as the backtester), LiveSignalProvider, kill-switch commands
     ├── monitor.py        status(): account, market, current signal, risk decision, positions, daily PnL, health
+    ├── pg_store.py       Phase 10: PostgresPaperStore (same contract; opt-in with --store postgres)
     └── __main__.py       CLI: python -m app.paper {init,enable,disable,kill,resume,step,run,status,events,trades}
+app/db/                   Phase 10: PostgreSQL (docs/DATABASE.md)
+    ├── config.py         DATABASE_URL + pool settings from env; password always masked
+    ├── session.py        pooled engine, session_scope (commit/rollback), READ ONLY sessions, ping
+    ├── models.py         SQLAlchemy 2.x models (NUMERIC money, TIMESTAMPTZ, unique natural keys)
+    ├── migrations/       Alembic (0001 initial schema); alembic.ini at the repo root
+    ├── importers.py      Parquet candles, Phase 9 results JSON → tables (idempotent; conflicts refused)
+    ├── timeutil.py       exact epoch-ms <-> UTC datetime
+    └── __main__.py       CLI: python -m app.db {upgrade,downgrade,current,import-candles,import-backtests}
+app/api/                  Phase 10: read-only FastAPI /api/v1 (docs/API.md)
+    ├── main.py           create_app: middleware (request id, access log, security headers), CORS, routers
+    ├── dependencies.py   READ ONLY session per request, pagination, time-range validation
+    ├── errors.py         one error shape; no stack traces / SQL / credentials in responses
+    ├── routers/          health, market_data, signals, portfolio, backtests, paper_trading (GET only)
+    ├── schemas/          Pydantic response models (Decimal as exact JSON strings)
+    └── services/queries.py  fixed, parameterised SELECTs with whitelisted filters
 
 legacy root modules       main.py, live_feed.py, ai/, strategy/, backtest/, paper/, gui/
                           (replaced progressively; see PROJECT_AUDIT.md §8)
@@ -125,11 +142,13 @@ docs/DATA_SNAPSHOTS.md    reproducible data snapshots
 docs/SIGNALS.md, SIGNAL_RULES.md signal engine overview / exact decision rules
 docs/RISK.md, RISK_CONFIG.md risk engine overview / every risk setting
 docs/BACKTESTING.md, EXECUTION_MODEL.md, BACKTEST_PROTOCOL.md, PAPER_TRADING.md   Phase 9
+docs/DATABASE.md, API.md, PHASE10_IMPLEMENTATION.md   Phase 10
+alembic.ini               Alembic config (no URL inside; DATABASE_URL from the environment)
 docs/reports/             evaluation reports (phase5_ml_*, phase6_smc_results.*, phase7_signals_results.*,
                           phase8_risk_results.*, phase9_backtest_protocol.json, phase9_backtest_results.*)
 data/paper/               paper-trading accounts (SQLite, git-ignored)
 models/registry/          candidate models: metadata.json + index.json committed, *.joblib git-ignored
-tests/                    pytest; tests/network/* run only with -m network
+tests/                    pytest; tests/network/* run only with -m network; tests/db/* only with -m postgres
 ```
 
 ## 2. Market data flow (Phase 3)
@@ -294,6 +313,16 @@ backtest: pinned snapshot ─┐                              paper: public klin
         BacktestResult (trades, curve, events, fingerprint) → metrics + bootstrap → protocol verdict
 ```
 
+## 2h. Persistence and API flow (Phase 10, opt-in)
+
+```
+Parquet cache, phase9 results JSON ──(python -m app.db import-*, read-only sources)──► PostgreSQL
+PaperTrader ── PostgresPaperStore.commit_candle (ONE transaction: state, events, signal, decision, orders,
+               order status, fills, trades, snapshot; FOR UPDATE on paper_state; advisory lock per account)
+                                                                                    ──► PostgreSQL
+FastAPI /api/v1 (GET only) ── READ ONLY transaction per request ── fixed parameterised SELECTs ◄── PostgreSQL
+```
+
 ### Candle schema (canonical)
 
 | column | dtype | meaning |
@@ -376,6 +405,12 @@ backtest: pinned snapshot ─┐                              paper: public klin
 | D57 | Verdict "positive expectancy" only with >= 30 trades, a bootstrap 95% interval of mean R above 0 and a positive net return | small samples must not be reported as profitable |
 | D58 | Paper state in SQLite (one transaction per candle, `order_id` primary key, writer lock) until PostgreSQL | restarts must neither lose state nor execute an order twice |
 | D59 | The paper kill switch starts DISABLED and is persisted; stops/targets are evaluated on closed 1h candles | an operator must enable paper trading; same decisions as the backtest (detected up to 1 h late) |
+| D60 | PostgreSQL is opt-in; SQLite stays the default paper store; the simulation core has no database import | Phase 9 behaviour and results must not depend on the database (tested equal: SQLite = PostgreSQL = backtester) |
+| D61 | Money in unconstrained NUMERIC (Decimal), time in TIMESTAMPTZ UTC, exact ms conversion | no float or fixed-scale rounding of balances, fees, fills or PnL |
+| D62 | `order_id` / `position_id` / `fill_id` unique per account; `signal_id` unique globally (same id must carry the same content hash) | Phase 9 ids are deterministic per account (`ord:<signal_id>`); two accounts may see the same signal |
+| D63 | Stop-loss / take-profit / liquidation fills have no order (`order_id` NULL, CHECKed) | Phase 9 triggers them from position levels, not from orders |
+| D64 | `backtest_runs.run_id` is a UUID per execution; fingerprints and protocol hash are separate, non-unique columns; `import_key` makes re-imports no-ops | identical configurations can be run many times without losing history |
+| D65 | API: GET routes only + READ ONLY transactions + loopback-only port + no stack traces | the API must not be able to change state or leak internals; production auth is future work |
 
 ## 4. Running
 
@@ -414,4 +449,12 @@ docker compose run --rm dev python -m app.paper enable --name demo --by OP --rea
 docker compose run --rm dev python -m app.paper run --name demo --interval 60         # live public data, simulated fills
 docker compose run --rm dev python -m app.paper status --name demo --live-price
 docker compose run --rm dev python main.py              # hourly paper-only loop
+# Phase 10 (opt-in): PostgreSQL + read-only API
+docker compose up -d db                                                                # not published to the host
+docker compose run --rm dev python -m app.db upgrade                                  # migrations
+docker compose run --rm dev python -m app.db import-candles --timeframes 1h,4h,1d
+docker compose run --rm dev python -m app.db import-backtests --results docs/reports/phase9_backtest_results.json
+docker compose run --rm dev python -m app.paper init --name demo --store postgres     # paper account in PostgreSQL
+docker compose up -d api                                                               # http://127.0.0.1:8000/docs
+docker compose run --rm dev pytest -m postgres                                         # temporary qp_test_* databases
 ```
