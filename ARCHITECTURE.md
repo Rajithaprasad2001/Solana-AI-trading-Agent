@@ -6,6 +6,7 @@ This document describes the current state and is updated each phase. For the ori
 - Research and paper trading only. `Settings` raises an error if `LIVE_TRADING_ENABLED=true`.
 - The platform uses public market-data endpoints only. No API key is passed to ccxt, and no code exists to place orders, read balances or make withdrawals.
 - The risk kill switch (`app.risk`) starts DISABLED and has no live mode.
+- Backtests and paper trading (`app.backtest`, `app.paper`) only simulate fills. Neither package imports ccxt or contains any order code; a test enforces this. Every signal passes the risk engine before it can become a simulated order.
 
 ## 1. Layout
 
@@ -88,6 +89,24 @@ app/                      new modular code (grows phase by phase)
     ├── engine.py         RiskEngine (implements RiskValidator): checks R1-R9 → RiskDecision with reason codes
     ├── analytics.py      risk_report: dashboard JSON
     └── __main__.py       CLI: python -m app.risk {config,size,signals}
+app/backtest/             Phase 9: event-driven backtesting (simulation only)
+    ├── config.py         BacktestConfig: spot (default) / futures, costs = Phase 8, execution and margin options
+    ├── events.py         15 event types; EventLog (append-only, refuses time going backwards)
+    ├── execution.py      Candle; fill rules E1-E11 (next-candle fills, gaps, stop-first ambiguity, liquidity)
+    ├── accounts.py       SpotAccount / FuturesAccount (separate), SimPosition, Fill, FuturesPortfolioState
+    ├── simulation.py     Simulation.on_candle: signal → rules → RiskEngine → order → fills; state persistence
+    ├── strategies.py     hold, buy_and_hold, ema_cross, ml_only, smc_only, ml_smc (signals only)
+    ├── engine.py         run_backtest → BacktestResult (deterministic fingerprint)
+    ├── metrics.py        returns, ratios, trade stats, bootstrap intervals, verdict rule
+    ├── protocol.py       frozen protocol, sha256 lock (refuses the test period if changed)
+    ├── runner.py         protocol plan on the pinned snapshot; real-data look-ahead check
+    ├── report.py         tables, compact JSON, SVG equity charts
+    └── __main__.py       CLI: python -m app.backtest {protocol,plan,verify,report}
+app/paper/                Phase 9: paper trading on live public data (virtual portfolio, never an order)
+    ├── store.py          PaperStore: SQLite, one transaction per candle, order_id primary key, writer lock
+    ├── trader.py         PaperTrader (same Simulation as the backtester), LiveSignalProvider, kill-switch commands
+    ├── monitor.py        status(): account, market, current signal, risk decision, positions, daily PnL, health
+    └── __main__.py       CLI: python -m app.paper {init,enable,disable,kill,resume,step,run,status,events,trades}
 
 legacy root modules       main.py, live_feed.py, ai/, strategy/, backtest/, paper/, gui/
                           (replaced progressively; see PROJECT_AUDIT.md §8)
@@ -97,6 +116,7 @@ scripts/bench_features.py feature pipeline benchmark
 scripts/bench_smc.py      SMC engine benchmark
 scripts/bench_signals.py  signal engine benchmark (Phase 5 snapshot)
 scripts/bench_risk.py     risk engine benchmark
+scripts/bench_backtest.py backtest and paper-trading benchmark
 data/snapshots/           committed snapshot manifests (phase5_ml.json pins the Phase 5 data)
 docs/FEATURES.md          feature schema documentation
 docs/ML.md                ML protocol, written before the real-data run (sha256 stored in results)
@@ -104,7 +124,10 @@ docs/SMC.md, SMC_RULES.md SMC overview / exact detection rules
 docs/DATA_SNAPSHOTS.md    reproducible data snapshots
 docs/SIGNALS.md, SIGNAL_RULES.md signal engine overview / exact decision rules
 docs/RISK.md, RISK_CONFIG.md risk engine overview / every risk setting
-docs/reports/             evaluation reports (phase5_ml_*, phase6_smc_results.*, phase7_signals_results.*, phase8_risk_results.*)
+docs/BACKTESTING.md, EXECUTION_MODEL.md, BACKTEST_PROTOCOL.md, PAPER_TRADING.md   Phase 9
+docs/reports/             evaluation reports (phase5_ml_*, phase6_smc_results.*, phase7_signals_results.*,
+                          phase8_risk_results.*, phase9_backtest_protocol.json, phase9_backtest_results.*)
+data/paper/               paper-trading accounts (SQLite, git-ignored)
 models/registry/          candidate models: metadata.json + index.json committed, *.joblib git-ignored
 tests/                    pytest; tests/network/* run only with -m network
 ```
@@ -256,6 +279,21 @@ invalid market data, inconsistent portfolio, calculation errors, manual kill
 (all others need a manual resume). The kill switch starts DISABLED and has no
 live mode.
 
+## 2g. Backtest and paper-trading flow (Phase 9)
+
+```
+backtest: pinned snapshot ─┐                              paper: public klines (cache refresh) ─┐
+  strategy signals (causal,│precomputed)                    LiveSignalProvider (decision per close)│
+                           ▼                                                                    ▼
+        Simulation.on_candle(candle, signal)     ← one shared core →     PaperTrader.process → PaperStore (1 tx/candle)
+          open:   pending orders fill (E1-E5) · funding · gap exits (E6, E8, E10)
+          inside: stop / target / liquidation (E7-E10, stop first if both)
+          close:  mark to market · risk monitor (halts) · time exits
+                  signal → duplicate/conflict rules → RiskEngine.evaluate → PaperOrderIntent → pending order
+                           ▼
+        BacktestResult (trades, curve, events, fingerprint) → metrics + bootstrap → protocol verdict
+```
+
 ### Candle schema (canonical)
 
 | column | dtype | meaning |
@@ -328,6 +366,16 @@ live mode.
 | D47 | Fail closed: invalid market data, inconsistent portfolio, time going backwards and any unexpected exception halt trading; only a daily-loss halt releases automatically | a risk engine that cannot compute must not approve anything |
 | D48 | The kill switch starts DISABLED, has no live mode, logs every change, and a HALTED switch needs `resume` (operator + reason) | real-money trading is not supported; restarts must not silently re-enable trading |
 | D49 | `RiskDecision` carries the risk engine's own levels and plan; `PaperOrderIntent` uses them and re-checks their sides | the order must reflect the risk-approved size and levels, not the raw signal |
+| D50 | One event-driven `Simulation` core shared by the backtester and the paper trader; one candle per call | paper results must be reproducible by a backtest over the same candles (tested equal, including restarts) |
+| D51 | Fills only at the next candle's open or later; stop first when stop and target share a candle; targets need a trade-through and never fill better than the target; gaps fill at the open | OHLC hides the intrabar path: never choose the favourable outcome |
+| D52 | Simulator costs default to the Phase 8 risk config (stop slippage 0.1%) | the simulator must never fill more favourably than the risk engine assumed; a planned stop costs exactly -1R |
+| D53 | Separate `SpotAccount` / `FuturesAccount`; spot is the default and long only (a SELL closes the long) | the brief forbids mixing spot and futures accounting |
+| D54 | Futures: the risk engine sees free margin as the available balance (`FuturesPortfolioState`) but keeps its 1 x equity gross-exposure cap | constant funding drained the wallet below the notional of an open position and wrongly halted trading as "inconsistent"; leverage must not enlarge positions |
+| D55 | Funding is a constant 0.01%/8 h charged to both sides; a liquidation loses the whole isolated margin | no historical funding data; conservative choices |
+| D56 | The test period runs only under a locked protocol (sha256 of every assumption); ML strategies only on the test period | no tuning on test results; earlier periods are in-sample for the refit model |
+| D57 | Verdict "positive expectancy" only with >= 30 trades, a bootstrap 95% interval of mean R above 0 and a positive net return | small samples must not be reported as profitable |
+| D58 | Paper state in SQLite (one transaction per candle, `order_id` primary key, writer lock) until PostgreSQL | restarts must neither lose state nor execute an order twice |
+| D59 | The paper kill switch starts DISABLED and is persisted; stops/targets are evaluated on closed 1h candles | an operator must enable paper trading; same decisions as the backtest (detected up to 1 h late) |
 
 ## 4. Running
 
@@ -357,5 +405,13 @@ docker compose run --rm dev python -m app.risk config                           
 docker compose run --rm dev python -m app.risk size --entry 150 --stop 146.5 --equity 10000
 docker compose run --rm dev python -m app.risk signals --ml-mode veto                  # Phase 7 signals → risk engine
 docker compose run --rm dev python scripts/bench_risk.py
+docker compose run --rm dev python -m app.backtest protocol [--lock]                   # frozen Phase 9 protocol
+docker compose run --rm dev python -m app.backtest plan --periods train,validation,test --out results.json
+docker compose run --rm dev python -m app.backtest verify --cuts 3                    # look-ahead check, real data
+docker compose run --rm dev python scripts/bench_backtest.py
+docker compose run --rm dev python -m app.paper init --name demo                      # virtual account (kill switch DISABLED)
+docker compose run --rm dev python -m app.paper enable --name demo --by OP --reason "paper session"
+docker compose run --rm dev python -m app.paper run --name demo --interval 60         # live public data, simulated fills
+docker compose run --rm dev python -m app.paper status --name demo --live-price
 docker compose run --rm dev python main.py              # hourly paper-only loop
 ```

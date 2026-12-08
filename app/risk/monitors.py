@@ -62,6 +62,20 @@ class RiskState:
                 "realized_pnl_today": s(self.realized_pnl_today),
                 "equity_history": [[t, s(e)] for t, e in self.equity_history]}
 
+    @classmethod
+    def from_dict(cls, d: dict) -> RiskState:
+        """Inverse of ``to_dict`` (paper-trading persistence)."""
+        dec = (lambda v: None if v is None else D(v))
+        return cls(peak_equity=dec(d.get("peak_equity")), last_equity=dec(d.get("last_equity")), day=d.get("day"),
+                   day_start_equity=dec(d.get("day_start_equity")),
+                   max_drawdown_seen=D(d.get("max_drawdown_seen") or "0"),
+                   consecutive_losses=int(d.get("consecutive_losses") or 0), last_loss_ts=d.get("last_loss_ts"),
+                   cooldown_until_ms=d.get("cooldown_until_ms"), cooldown_reason=d.get("cooldown_reason"),
+                   last_event_ms=d.get("last_event_ms"), trades=int(d.get("trades") or 0),
+                   wins=int(d.get("wins") or 0), losses=int(d.get("losses") or 0),
+                   realized_pnl_today=D(d.get("realized_pnl_today") or "0"),
+                   equity_history=[(int(t), D(e)) for t, e in d.get("equity_history") or []])
+
 
 class RiskMonitor:
     HISTORY = 500

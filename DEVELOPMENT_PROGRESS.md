@@ -13,8 +13,9 @@ Phase plan: see PROJECT_AUDIT.md §8. Each phase is reported before the next sta
 | 6. SMC engine | ✅ Done — analysis only, non-repainting verified; no edge claimed | see log |
 | 7. Data snapshots + signal engine | ✅ Done — analysis only, non-repainting verified; no edge claimed | see log |
 | 8. Risk management engine | ✅ Done — research defaults, paper only; no profitability claimed | see log |
-| 9. Paper trading | ⏳ Next (awaiting review of Phase 8) | |
-| 10–15 | Not started | |
+| 9. Event-driven backtesting + paper trading | ✅ Done — pre-registered test: **no evidence of an edge**; paper only | see log |
+| 10. FastAPI | ⏳ Next (awaiting review of Phase 9) | |
+| 11–15 | Not started | |
 
 ## Phase 0 — 2026-12-07
 
@@ -534,3 +535,39 @@ Docs: `docs/DATA_SNAPSHOTS.md`, `docs/SIGNALS.md`, `docs/SIGNAL_RULES.md`. Resul
 - No orders, no exchange calls and no real-money path.
 - No model changes: `ai/sol_model.joblib` (sha256 `6590e3f8…`), the registered models, the Phase 5 results and `docs/ML.md` (hash `98167a66…`) are unchanged.
 - `main.py` and the legacy `strategy/risk_manager.py` are unchanged and are not connected.
+
+## Phase 9 — 2026-12-08
+
+**Event-driven backtester** (`app/backtest/`) and **paper trader** (`app/paper/`) sharing one simulation core. Simulation only: neither package imports ccxt or contains order code (tested).
+
+| Area | Result |
+|---|---|
+| Events | 15 types; chronological log that refuses time going backwards |
+| Execution | rules E1–E11 (`docs/EXECUTION_MODEL.md`): next-candle fills, adverse slippage, gap fills at the open, stop first when stop and target share a candle, targets need a trade-through, liquidity cap, limit orders |
+| Accounts | separate `SpotAccount` (default, long only) and `FuturesAccount` (isolated margin, leverage 2, adverse funding, liquidation) |
+| Risk | every signal goes through the Phase 8 `RiskEngine` with the full portfolio, then `PaperOrderIntent.from_approval` |
+| Strategies | hold, buy-and-hold, EMA cross, ML-only, SMC-only, ML+SMC; no recomputed indicators |
+| Protocol | `docs/BACKTEST_PROTOCOL.md`; locked sha256 `4b8c9381…` before the test period was run |
+| Look-ahead | synthetic "different future" test + real-data truncation check at 3 cuts: identical events and equity; deterministic replay |
+| Paper | SQLite, one transaction per candle, `order_id` primary key, writer lock; restart, crash and equivalence tests; kill switch DISABLED at start |
+
+**Pre-registered results (test period 2026-03-06 → 2026-12-07, spot)**
+
+| Strategy | Trades | Net return | Max drawdown | Verdict |
+|---|---|---|---|---|
+| ML + SMC (primary) | 15 | −1.13% | 4.66% | insufficient trades |
+| Buy and hold | 1 | −29.27% | 56.67% | – |
+
+The primary hypothesis is **not supported**: there are too few trades, and the 95% interval of mean R is [−0.66, +0.64]. No strategy in any period met the pre-registered evidence rule. Full results: `docs/reports/phase9_backtest_results.md`.
+
+**Problems found during development (dev periods only, before the lock)**
+- **Futures halt.** A futures account was halted as `portfolio_inconsistent`: funding had drained the wallet below the open position's notional. Fixed with a margin-based risk view (D54).
+- **Drawdown freeze.** Sizing to the remaining drawdown room can freeze an account just above the 10% limit. This is correct Phase 8 behaviour; it is now reported (`position_below_minimum:drawdown_room`, `first_rejection`). The `no_account_halts` diagnostic variant was added to the protocol before the lock.
+- **Event key clash.** Event data could clash with the `kind`/`ts` arguments. Fixed: the arguments are positional-only, and data `kind` is renamed `order_kind`.
+- **Indicator rule.** `metrics.py` used `pct_change`. Replaced with the project's single `pct_return` (Phase 4 rule).
+
+**Tests**
+- 54 new tests.
+- Full offline suite: 564 pass.
+- Other phases' outputs are unchanged: `ai/sol_model.joblib`, the Phase 5/7/8 reports, the registered models and the risk engine behaviour. `RiskState.from_dict` is new and additive.
+

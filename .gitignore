@@ -35,6 +35,7 @@ htmlcov/
 # Generated data (future phases) — regenerated, not versioned
 # ------------------------------------------------------------
 data/cache/
+data/paper/
 models/registry/**/*.joblib
 models/registry/experiments/
 *.parquet

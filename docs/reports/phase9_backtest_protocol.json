@@ -1,0 +1,282 @@
+{
+ "locked_at": "2026-12-08T14:35:11+00:00",
+ "protocol": {
+  "backtest_config": {
+   "futures": {
+    "close_at_end": true,
+    "entry_order_type": "market",
+    "entry_slippage": "0.0005",
+    "exit_slippage": "0.0005",
+    "fee_rate": "0.001",
+    "funding_mode": "adverse",
+    "funding_rate_8h": "0.0001",
+    "id": "dea8099b73b1",
+    "initial_balance": "10000",
+    "leverage": "2",
+    "maintenance_margin_rate": "0.005",
+    "max_participation": "0.01",
+    "max_positions_per_symbol": 1,
+    "mode": "futures",
+    "opposite_signal_action": "close",
+    "same_candle_policy": "stop_first",
+    "stop_slippage": "0.001",
+    "symbol": "SOL/USDT",
+    "target_slippage": "0.0005",
+    "timeframe": "1h",
+    "tp_trade_through_ticks": 1
+   },
+   "spot": {
+    "close_at_end": true,
+    "entry_order_type": "market",
+    "entry_slippage": "0.0005",
+    "exit_slippage": "0.0005",
+    "fee_rate": "0.001",
+    "funding_mode": "adverse",
+    "funding_rate_8h": "0.0001",
+    "id": "ebf6fa2bc318",
+    "initial_balance": "10000",
+    "leverage": "2",
+    "maintenance_margin_rate": "0.005",
+    "max_participation": "0.01",
+    "max_positions_per_symbol": 1,
+    "mode": "spot",
+    "opposite_signal_action": "close",
+    "same_candle_policy": "stop_first",
+    "stop_slippage": "0.001",
+    "symbol": "SOL/USDT",
+    "target_slippage": "0.0005",
+    "timeframe": "1h",
+    "tp_trade_through_ticks": 1
+   }
+  },
+  "data": {
+   "base_timeframe": "1h",
+   "context_timeframes": [
+    "4h",
+    "1d"
+   ],
+   "fingerprint": "00044c0789dae92163416393dbbed7c82504dbe05a9902378af1ab123455f95a",
+   "snapshot": "data/snapshots/phase5_ml.json",
+   "snapshot_id": "SOLUSDT-20261207T180000Z-00044c0789da",
+   "source": "Binance public klines",
+   "symbol": "SOL/USDT"
+  },
+  "decision_rule": {
+   "evidence": "positive expectancy only if trades >= 30 AND the 95% bootstrap interval of the mean R is above 0 AND the net return is > 0",
+   "min_trades": 30,
+   "no_selection": "no strategy is selected or tuned on the test period; every result is reported; a failed primary hypothesis is reported as such"
+  },
+  "diagnostic_variant": {
+   "name": "no_account_halts",
+   "periods": [
+    "train",
+    "validation",
+    "test"
+   ],
+   "risk_config_id": "55002eb84bc8",
+   "risk_overrides": {
+    "max_daily_loss_pct": "0.99",
+    "max_drawdown_pct": "0.99"
+   },
+   "rule": "reported separately and labelled diagnostic; ML strategies on the test period only",
+   "strategies": [
+    "ema_cross",
+    "ml_only",
+    "smc_only",
+    "ml_smc"
+   ]
+  },
+  "engines": {
+   "backtest": "backtest@1.0.0",
+   "baselines": "baseline@1.0.0",
+   "risk": "risk@1.0.0",
+   "signals": "signals@1.0.0"
+  },
+  "execution": "docs/EXECUTION_MODEL.md rules E1-E11: next-candle fills, adverse slippage, gaps fill at the open, stop first when stop and target share a candle, targets need a trade-through",
+  "forbidden": [
+   "changing any parameter after seeing test results",
+   "modifying Phase 5/7 reports, the registered models or ai/sol_model.joblib"
+  ],
+  "metrics": [
+   "net/gross return",
+   "trades, win rate, profit factor, average win/loss, expectancy (money, R)",
+   "max drawdown, Sharpe, Sortino, Calmar (daily, 365)",
+   "holding time, consecutive losses",
+   "fees, slippage, funding",
+   "long/short split",
+   "monthly returns, daily PnL, R distribution",
+   "bootstrap 95% intervals of mean R and mean return per trade; block-bootstrap Sharpe interval"
+  ],
+  "ml": {
+   "expected_model": "random_forest-v1-20261207T183933Z",
+   "in_sample_rule": "ML strategies are run only on the test period: the registered model was refit on train+validation (Phase 5), so earlier periods are in-sample",
+   "model_rule": "app.signals.ml_source.select_default_candidate: highest VALIDATION balanced accuracy among registered candidates (Phase 7 rule, test results play no part)"
+  },
+  "period_rule": "candles with open time >= start and close time <= end; each run starts flat with 10,000 USDT and closes open positions at the last close",
+  "periods": {
+   "test": {
+    "end": "2026-12-07T18:00:00Z",
+    "start": "2026-03-06T16:00:00Z"
+   },
+   "train": {
+    "end": "2025-06-03T20:00:00Z",
+    "start": "2023-01-19T15:00:00Z"
+   },
+   "validation": {
+    "end": "2026-03-06T16:00:00Z",
+    "start": "2025-06-03T20:00:00Z"
+   }
+  },
+  "plan": {
+   "test/futures": [
+    "ema_cross",
+    "ml_only",
+    "smc_only",
+    "ml_smc"
+   ],
+   "test/spot": [
+    "hold",
+    "buy_and_hold",
+    "ema_cross",
+    "ml_only",
+    "smc_only",
+    "ml_smc"
+   ],
+   "train/futures": [
+    "ema_cross",
+    "smc_only"
+   ],
+   "train/spot": [
+    "hold",
+    "buy_and_hold",
+    "ema_cross",
+    "smc_only"
+   ],
+   "validation/futures": [
+    "ema_cross",
+    "smc_only"
+   ],
+   "validation/spot": [
+    "hold",
+    "buy_and_hold",
+    "ema_cross",
+    "smc_only"
+   ]
+  },
+  "primary": {
+   "hypothesis": "the default Phase 7 configuration (SMC + ML veto), executed through the Phase 8 risk engine in spot mode, has a positive expected net R per trade on the test period",
+   "mode": "spot",
+   "period": "test",
+   "strategy": "ml_smc"
+  },
+  "protocol_version": "phase9-backtest-protocol@1",
+  "risk_config": {
+   "atr_stop_multiple": "2.0",
+   "cooldown_after_loss_ms": 3600000,
+   "fee_rate": "0.001",
+   "id": "ae39d5f2fc03",
+   "loss_streak_cooldown_ms": 86400000,
+   "max_consecutive_losses": 3,
+   "max_daily_loss_pct": "0.03",
+   "max_drawdown_pct": "0.10",
+   "max_entry_deviation_pct": "0.01",
+   "max_gross_exposure_pct": "1.0",
+   "max_open_positions": 3,
+   "max_price_age_ms": 3900000,
+   "max_stop_atr": "4.0",
+   "max_stop_pct": "0.08",
+   "max_symbol_exposure_pct": "1.0",
+   "max_total_open_risk_pct": "0.03",
+   "min_net_rr": "1.5",
+   "min_stop_atr": "0.25",
+   "min_stop_pct": "0.002",
+   "partial_take_profits": [],
+   "recent_decisions": 200,
+   "risk_per_trade_pct": "0.01",
+   "rr_research_set": [
+    "1.5",
+    "2",
+    "3"
+   ],
+   "rr_target": "2.0",
+   "slippage_rate": "0.0005",
+   "stop_method": "signal",
+   "stop_slippage_rate": "0.001",
+   "structure_buffer_atr": "0.2",
+   "take_profit_mode": "signal",
+   "target_slippage_rate": "0.0005"
+  },
+  "signal_config": {
+   "adx_min": 20.0,
+   "base_timeframe": "1h",
+   "block_premium_buys": true,
+   "dedupe_window_bars": 168,
+   "expiry_bars": 3,
+   "fee_rate": 0.001,
+   "higher_timeframes": [
+    "4h",
+    "1d"
+   ],
+   "htf_max_oppose": 0,
+   "htf_min_agree": 1,
+   "max_atr_pct": 0.05,
+   "max_entry_drift_atr": 1.0,
+   "max_stop_atr": 4.0,
+   "max_vol_ratio": 2.5,
+   "min_atr_pct": 0.0015,
+   "min_confidence": "medium",
+   "min_reward_cost_multiple": 3.0,
+   "min_rr": 1.5,
+   "min_stop_atr": 0.5,
+   "ml_allow_in_sample": false,
+   "ml_conflict_lean": 0.55,
+   "ml_min_lean": 0.55,
+   "ml_mode": "veto",
+   "ml_strong_lean": 0.65,
+   "proximity_atr": 1.0,
+   "require_trend_alignment": true,
+   "rr_strong": 2.5,
+   "rsi_overbought": 70.0,
+   "rsi_oversold": 30.0,
+   "slippage_rate": 0.0005,
+   "smc_bias_threshold": 20.0,
+   "smc_strong_score": 50.0,
+   "stop_buffer_atr": 0.25,
+   "technical_min_confirmations": 3,
+   "trigger_recent_bars": 24,
+   "triggers": [
+    "break",
+    "liquidity_sweep",
+    "order_block",
+    "fvg"
+   ]
+  },
+  "strategies": {
+   "buy_and_hold": "all cash into SOL at the first open (fee + slippage), sold at the last close; not risk-managed; spot accounting in both modes",
+   "ema_cross": {
+    "expiry_bars": 3,
+    "feature": "ema_spread_20_50",
+    "rule": "sign change of EMA20/EMA50 - 1 between consecutive closes",
+    "stop_atr": 2.0,
+    "target_net_rr": 2.0
+   },
+   "hold": "no trades",
+   "ml_only": {
+    "exit_after_label_horizon": true,
+    "expiry_bars": 3,
+    "rule": "argmax class is BUY/SELL and its probability >= the model's confidence_threshold; out-of-sample candles only",
+    "stop_atr": 2.0,
+    "target_net_rr": 2.0
+   },
+   "ml_smc": {
+    "ml_mode": "veto",
+    "signal_config_id": "42e2a0455fec"
+   },
+   "smc_only": {
+    "ml_mode": "off",
+    "signal_config_id": "d6b7b1c06a5a"
+   }
+  }
+ },
+ "sha256": "4b8c93815b47c80ea159458352d94ebf5ee4d84a1606d058870a749ac2381e96"
+}

@@ -92,7 +92,13 @@ class CcxtExchangeSource:
     def now_ms(self) -> int:
         return int(time.time() * 1000)
 
-    def _call(self, op: str, fn: Callable[[], list], **context) -> list:
+    def fetch_last_price(self, symbol: str) -> float | None:
+        """Last traded price from the PUBLIC ticker endpoint (monitoring display only, never execution)."""
+        ticker = self._call("fetch_ticker", lambda: self._exchange.fetch_ticker(symbol), symbol=symbol)
+        last = ticker.get("last") if isinstance(ticker, dict) else None
+        return float(last) if last is not None else None
+
+    def _call(self, op: str, fn: Callable[[], object], **context):
         attempts = self._retry.max_attempts
         for attempt in range(1, attempts + 1):
             try:
