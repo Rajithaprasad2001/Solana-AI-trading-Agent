@@ -1,0 +1,75 @@
+{
+ "phase": 8,
+ "engine_version": "risk@1.0.0",
+ "risk_config_id": "ae39d5f2fc03",
+ "historical_signals_through_risk": {
+  "veto": {
+   "snapshot": "SOLUSDT-20261207T180000Z-00044c0789da",
+   "end": "2026-12-07T18:00:00Z",
+   "ml_mode": "veto",
+   "risk_config_id": "ae39d5f2fc03",
+   "equity": "10000",
+   "signals": 36,
+   "approved": 32,
+   "rejected": 4,
+   "rejection_codes": {
+    "risk_reward_below_minimum": 4
+   },
+   "approved_median": {
+    "quantity": 82.1965,
+    "notional": 6991.0766,
+    "max_expected_loss": 99.999,
+    "net_rr": 2.013
+   },
+   "limited_by": {
+    "max_notional": 6,
+    "risk": 26
+   },
+   "seconds": {
+    "signal_history": 73.1,
+    "risk_evaluations": 0.011,
+    "per_evaluation_ms": 0.309
+   },
+   "note": "flat paper account per signal; no fills or outcomes simulated (Phase 9/backtest)"
+  },
+  "off": {
+   "snapshot": "SOLUSDT-20261207T180000Z-00044c0789da",
+   "end": "2026-12-07T18:00:00Z",
+   "ml_mode": "off",
+   "risk_config_id": "ae39d5f2fc03",
+   "equity": "10000",
+   "signals": 233,
+   "approved": 224,
+   "rejected": 9,
+   "rejection_codes": {
+    "risk_reward_below_minimum": 6,
+    "stop_too_wide": 3
+   },
+   "approved_median": {
+    "quantity": 50.165,
+    "notional": 5292.8356,
+    "max_expected_loss": 99.9989,
+    "net_rr": 2.2815
+   },
+   "limited_by": {
+    "risk": 198,
+    "max_notional": 26
+   },
+   "seconds": {
+    "signal_history": 126.4,
+    "risk_evaluations": 0.081,
+    "per_evaluation_ms": 0.348
+   },
+   "note": "flat paper account per signal; no fills or outcomes simulated (Phase 9/backtest)"
+  }
+ },
+ "benchmark_lines": [
+  "size_position (Decimal, costs, rounding)                             6.9 us   (144,240/s)",
+  "evaluate: flat account, approved                                   144.7 us   (6,911/s)",
+  "evaluate: 2 open positions, approved                               164.4 us   (6,082/s)",
+  "evaluate: kill switch DISABLED (rejected)                          151.6 us   (6,598/s)",
+  "risk_report (dashboard JSON)                                        56.2 us   (17,785/s)"
+ ],
+ "outcomes_evaluated": false,
+ "note": "Research defaults, not optimised. Flat paper account per signal; no fills or outcomes simulated."
+}

@@ -1,0 +1,66 @@
+# Usage:
+#   docker compose run --rm dev pytest -q          # run tests (no database needed)
+#   docker compose run --rm dev python main.py     # run the agent (paper only)
+#   docker compose run --rm dev bash               # shell
+#
+# Phase 10 (opt-in, PostgreSQL + read-only API; credentials come from .env, see .env.example):
+#   docker compose up -d db                                         # start PostgreSQL (not published to the host)
+#   docker compose run --rm dev python -m app.db upgrade            # apply migrations
+#   docker compose up -d api                                        # API on http://127.0.0.1:8000/docs
+#   docker compose run --rm dev pytest -m postgres                  # PostgreSQL tests (temporary test databases)
+services:
+  dev:
+    build: .
+    image: solana-agent-dev:py312
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /app
+    volumes:
+      - ./:/app
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LIVE_TRADING_ENABLED: "false"
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    # No `ports:` on purpose: PostgreSQL is reachable only inside the compose network.
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-quant}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}   # empty -> the server refuses to start
+      POSTGRES_DB: ${POSTGRES_DB:-quant_platform}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  api:
+    image: solana-agent-dev:py312
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /app
+    volumes:
+      - ./:/app:ro
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LIVE_TRADING_ENABLED: "false"
+    command: ["python", "-m", "uvicorn", "app.api.main:app", "--host", "0.0.0.0", "--port", "8000",
+              "--proxy-headers", "--no-server-header"]
+    ports:
+      - "127.0.0.1:8000:8000"     # loopback only: not reachable from other machines
+    depends_on:
+      db:
+        condition: service_healthy
+    profiles: ["api"]
+
+volumes:
+  pgdata:

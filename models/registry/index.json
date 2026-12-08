@@ -1,0 +1,26 @@
+[
+  {
+    "model_id": "logreg-v1-20261207T183843Z",
+    "algorithm": "logreg",
+    "model_version": 1,
+    "status": "candidate",
+    "registered_at": "2026-12-07T18:38:43.141791+00:00",
+    "feature_schema_id": "sol_ta@1.0.0#3eaf836965d6"
+  },
+  {
+    "model_id": "random_forest-v1-20261207T183933Z",
+    "algorithm": "random_forest",
+    "model_version": 1,
+    "status": "candidate",
+    "registered_at": "2026-12-07T18:39:33.351275+00:00",
+    "feature_schema_id": "sol_ta@1.0.0#3eaf836965d6"
+  },
+  {
+    "model_id": "xgboost-v1-20261207T184008Z",
+    "algorithm": "xgboost",
+    "model_version": 1,
+    "status": "candidate",
+    "registered_at": "2026-12-07T18:40:08.109962+00:00",
+    "feature_schema_id": "sol_ta@1.0.0#3eaf836965d6"
+  }
+]

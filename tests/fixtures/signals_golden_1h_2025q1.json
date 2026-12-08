@@ -1,0 +1,202 @@
+{
+ "engine_version": "signals@1.0.0",
+ "config_id": "d6b7b1c06a5a",
+ "decisions": 2160,
+ "status": {
+  "evaluated": 1909,
+  "unavailable": 251
+ },
+ "direction": {
+  "BUY": 5,
+  "HOLD": 1894,
+  "SELL": 10
+ },
+ "issues": {
+  "atr_unavailable": 41,
+  "features_unavailable": 251,
+  "htf_data_missing": 26
+ },
+ "reasons": {
+  "all_gates_passed": 15,
+  "confidence_below_minimum": 18,
+  "duplicate_signal": 22,
+  "htf_not_confirmed": 2783,
+  "invalid_risk_reward": 1538,
+  "invalid_stop_loss": 1081,
+  "no_target": 19,
+  "smc_confluence_insufficient": 2562,
+  "smc_no_trigger": 548,
+  "smc_poor_location": 1101,
+  "smc_trend_mismatch": 1894,
+  "target_too_close": 113,
+  "technical_confirmation_insufficient": 1228,
+  "volatility_unsuitable": 8
+ },
+ "signals": [
+  {
+   "as_of_ts": 1737572400000,
+   "direction": "BUY",
+   "entry": 253.87,
+   "stop_loss": 250.933876,
+   "take_profit": 264.98,
+   "risk_reward_net": 2.7974,
+   "confidence": "medium",
+   "setup": "BUY:SOLUSDT:1h:break:bullish:1737529200000",
+   "content_hash": "b4280fdb6102d80867fe93259abec67c58b7f821d0a5789b886de7bb213dce27"
+  },
+  {
+   "as_of_ts": 1737594000000,
+   "direction": "BUY",
+   "entry": 255.2,
+   "stop_loss": 251.808862,
+   "take_profit": 273.29,
+   "risk_reward_net": 4.1664,
+   "confidence": "medium",
+   "setup": "BUY:SOLUSDT:1h:break:bullish:1737550800000",
+   "content_hash": "fdcc2549a630c25736e8cefdca44da97aa4d854093ae5fa5679c888b8fba4e6e"
+  },
+  {
+   "as_of_ts": 1737766800000,
+   "direction": "BUY",
+   "entry": 248.25,
+   "stop_loss": 242.499112,
+   "take_profit": 270.18,
+   "risk_reward_net": 3.2607,
+   "confidence": "high",
+   "setup": "BUY:SOLUSDT:1h:break:bullish:1737662400000",
+   "content_hash": "649d170b0f495294679b29343e107b75b082bd6f0f1d82f077a49d20cfced736"
+  },
+  {
+   "as_of_ts": 1739109600000,
+   "direction": "BUY",
+   "entry": 196.96,
+   "stop_loss": 192.161821,
+   "take_profit": 207.37,
+   "risk_reward_net": 1.8216,
+   "confidence": "medium",
+   "setup": "BUY:SOLUSDT:1h:break:bullish:1738983600000",
+   "content_hash": "7617f781e006d89f4d4b84d0687e95d78ea74648416028daaaf6b79d52c2b814"
+  },
+  {
+   "as_of_ts": 1739246400000,
+   "direction": "BUY",
+   "entry": 201.11,
+   "stop_loss": 198.600924,
+   "take_profit": 209.05,
+   "risk_reward_net": 2.3563,
+   "confidence": "medium",
+   "setup": "BUY:SOLUSDT:1h:break:bullish:1739145600000",
+   "content_hash": "e7e0227be5982f43b65b9dd553830cd789c156d4a1fba156716c125d10350ac1"
+  },
+  {
+   "as_of_ts": 1739923200000,
+   "direction": "SELL",
+   "entry": 169.32,
+   "stop_loss": 172.310305,
+   "take_profit": 160.88,
+   "risk_reward_net": 2.2681,
+   "confidence": "medium",
+   "setup": "SELL:SOLUSDT:1h:break:bearish:1739869200000",
+   "content_hash": "8320b8dd2bf12c0d27fbe2c74bd98c16d4cb7b12e7a920ad399dc2f898ed0fae"
+  },
+  {
+   "as_of_ts": 1740211200000,
+   "direction": "SELL",
+   "entry": 171.74,
+   "stop_loss": 173.327184,
+   "take_profit": 167.15,
+   "risk_reward_net": 1.9392,
+   "confidence": "medium",
+   "setup": "SELL:SOLUSDT:1h:break:bearish:1740103200000",
+   "content_hash": "b497fc98be4cece91e6a7318c36dfdc3210d3c0fcbbdeeec6e59b70eaeabaeca"
+  },
+  {
+   "as_of_ts": 1740542400000,
+   "direction": "SELL",
+   "entry": 143.32,
+   "stop_loss": 147.99796,
+   "take_profit": 131.91,
+   "risk_reward_net": 2.15,
+   "confidence": "medium",
+   "setup": "SELL:SOLUSDT:1h:break:bearish:1740434400000",
+   "content_hash": "b1300a338488d7fb2695ce663a959d4ff82a0e1ca4efb99b3678dd63c1ea3475"
+  },
+  {
+   "as_of_ts": 1740639600000,
+   "direction": "SELL",
+   "entry": 142.08,
+   "stop_loss": 147.833323,
+   "take_profit": 130.65,
+   "risk_reward_net": 1.781,
+   "confidence": "medium",
+   "setup": "SELL:SOLUSDT:1h:break:bearish:1740477600000",
+   "content_hash": "99026987be3e6b59491adb79cfb4be53920863eee6969f32fd45ebf6f692a069"
+  },
+  {
+   "as_of_ts": 1740751200000,
+   "direction": "SELL",
+   "entry": 137.85,
+   "stop_loss": 143.673397,
+   "take_profit": 125.55,
+   "risk_reward_net": 1.9061,
+   "confidence": "medium",
+   "setup": "SELL:SOLUSDT:1h:break:bearish:1740592800000",
+   "content_hash": "97d489ee86ef2f3e657bfb936dfdba703ee9b9d5b9ea7882e17bf5c411c81e62"
+  },
+  {
+   "as_of_ts": 1741143600000,
+   "direction": "SELL",
+   "entry": 144.59,
+   "stop_loss": 147.950955,
+   "take_profit": 130.66,
+   "risk_reward_net": 3.5574,
+   "confidence": "medium",
+   "setup": "SELL:SOLUSDT:1h:break:bearish:1740924000000",
+   "content_hash": "7324a6b251578fa36494f37899ca0d531a751eecbaa291898272bb0f5687fb5e"
+  },
+  {
+   "as_of_ts": 1741327200000,
+   "direction": "SELL",
+   "entry": 143.18,
+   "stop_loss": 146.663965,
+   "take_profit": 135.04,
+   "risk_reward_net": 1.9707,
+   "confidence": "medium",
+   "setup": "SELL:SOLUSDT:1h:break:bearish:1741190400000",
+   "content_hash": "b4d1bb65ea477eea3fbb16fdaf0179336048d78b44d1ff5cf7e4a4adee117edb"
+  },
+  {
+   "as_of_ts": 1741503600000,
+   "direction": "SELL",
+   "entry": 138.54,
+   "stop_loss": 139.356877,
+   "take_profit": 135.29,
+   "risk_reward_net": 2.3014,
+   "confidence": "medium",
+   "setup": "SELL:SOLUSDT:1h:break:bearish:1741388400000",
+   "content_hash": "0b041d7bc9e21bed7c45b203c2201cea3fd585c9cde8bc6dc90ce5daf4a4cf6e"
+  },
+  {
+   "as_of_ts": 1741694400000,
+   "direction": "SELL",
+   "entry": 124.71,
+   "stop_loss": 132.193186,
+   "take_profit": 112.0,
+   "risk_reward_net": 1.5702,
+   "confidence": "medium",
+   "setup": "SELL:SOLUSDT:1h:break:bearish:1741564800000",
+   "content_hash": "e72e397af538955594cc4b5e0bac4f2d67925b11c47c638b7173cd20acb69ecf"
+  },
+  {
+   "as_of_ts": 1742338800000,
+   "direction": "SELL",
+   "entry": 125.02,
+   "stop_loss": 126.271154,
+   "take_profit": 121.76,
+   "risk_reward_net": 1.775,
+   "confidence": "medium",
+   "setup": "SELL:SOLUSDT:1h:break:bearish:1742277600000",
+   "content_hash": "3c39eb8ea4d294b1ec4ddd75aa20acd8cf9159e5dd6207b95f80797a1a3edca1"
+  }
+ ]
+}

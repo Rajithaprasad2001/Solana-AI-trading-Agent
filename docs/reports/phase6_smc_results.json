@@ -1,0 +1,1473 @@
+{
+ "stats": [
+  {
+   "symbol": "SOL/USDT",
+   "timeframe": "5m",
+   "engine_version": "smc@1.0.0",
+   "config_id": "a252b3470491",
+   "candles": 105120,
+   "segments": 1,
+   "first_ts": 1765136400000,
+   "last_ts": 1796672100000,
+   "runtime_ms": 1390.9,
+   "counts": {
+    "swings": {
+     "total": 13129,
+     "by_type_and_status": {
+      "swing_high": {
+       "confirmed": 1
+      },
+      "swing_high:bullish": {
+       "confirmed": 3140
+      },
+      "swing_low": {
+       "confirmed": 1
+      },
+      "swing_high:bearish": {
+       "confirmed": 3443
+      },
+      "swing_low:bullish": {
+       "confirmed": 3396
+      },
+      "swing_low:bearish": {
+       "confirmed": 3148
+      }
+     }
+    },
+    "structure": {
+     "total": 4990,
+     "by_type_and_status": {
+      "bos:bullish": {
+       "confirmed": 1208
+      },
+      "choch:bearish": {
+       "confirmed": 1271
+      },
+      "choch:bullish": {
+       "confirmed": 1270
+      },
+      "bos:bearish": {
+       "confirmed": 1241
+      }
+     }
+    },
+    "fvgs": {
+     "total": 19754,
+     "by_type_and_status": {
+      "fvg:bearish": {
+       "fully_mitigated": 9375,
+       "expired": 447,
+       "active": 6,
+       "partially_mitigated": 3
+      },
+      "fvg:bullish": {
+       "fully_mitigated": 9574,
+       "expired": 339,
+       "active": 6,
+       "partially_mitigated": 4
+      }
+     }
+    },
+    "order_blocks": {
+     "total": 4012,
+     "by_type_and_status": {
+      "order_block:bullish": {
+       "invalidated": 1714,
+       "expired": 245,
+       "active": 3
+      },
+      "order_block:bearish": {
+       "invalidated": 1729,
+       "expired": 311,
+       "mitigated": 4,
+       "active": 6
+      }
+     }
+    },
+    "liquidity_levels": {
+     "total": 13129,
+     "by_type_and_status": {
+      "BSL": {
+       "swept": 2540,
+       "broken": 3513,
+       "expired": 518,
+       "active": 13
+      },
+      "SSL": {
+       "swept": 2671,
+       "broken": 3448,
+       "expired": 418,
+       "active": 8
+      }
+     }
+    },
+    "liquidity_pools": {
+     "total": 938,
+     "by_type_and_status": {
+      "EQH": {
+       "broken": 258,
+       "swept": 176,
+       "superseded": 28,
+       "expired": 38
+      },
+      "EQL": {
+       "swept": 168,
+       "broken": 213,
+       "superseded": 29,
+       "expired": 28
+      }
+     }
+    },
+    "sweeps": {
+     "total": 4343,
+     "by_type_and_status": {
+      "liquidity_sweep:bearish": {
+       "confirmed": 2118
+      },
+      "liquidity_sweep:bullish": {
+       "confirmed": 2225
+      }
+     }
+    },
+    "dealing_ranges": {
+     "total": 13103,
+     "by_type_and_status": {
+      "dealing_range": {
+       "superseded": 13102,
+       "active": 1
+      }
+     }
+    }
+   },
+   "latest": {
+    "trend": "bearish",
+    "last_break": {
+     "id": "SOLUSDT:5m:break:bearish:1796664900000",
+     "type": "choch",
+     "symbol": "SOL/USDT",
+     "timeframe": "5m",
+     "direction": "bearish",
+     "label": "CHoCH",
+     "detection_ts": 1796669700000,
+     "confirmation_ts": 1796670000000,
+     "upper": 59.88,
+     "lower": 59.88,
+     "midpoint": 59.88,
+     "status": "confirmed",
+     "valid": true,
+     "transitions": [],
+     "meta": {
+      "swing_id": "SOLUSDT:5m:swing_low:1796664900000",
+      "swing_ts": 1796664900000,
+      "swing_label": "HL",
+      "break_mode": "close",
+      "break_price": 59.66,
+      "trend_before": "bullish",
+      "first_break": false,
+      "confirmation_delay_bars": 0
+     },
+     "price_level": 59.88
+    },
+    "zone": {
+     "zone": "below_range",
+     "position_pct": -9.917355371901197,
+     "range_id": "SOLUSDT:5m:range:1796669400000",
+     "range_high": 61.09,
+     "range_low": 59.88,
+     "equilibrium": 60.485
+    }
+   }
+  },
+  {
+   "symbol": "SOL/USDT",
+   "timeframe": "15m",
+   "engine_version": "smc@1.0.0",
+   "config_id": "a252b3470491",
+   "candles": 35040,
+   "segments": 1,
+   "first_ts": 1765135800000,
+   "last_ts": 1796670900000,
+   "runtime_ms": 380.9,
+   "counts": {
+    "swings": {
+     "total": 4469,
+     "by_type_and_status": {
+      "swing_high": {
+       "confirmed": 1
+      },
+      "swing_low": {
+       "confirmed": 1
+      },
+      "swing_high:bearish": {
+       "confirmed": 1188
+      },
+      "swing_high:bullish": {
+       "confirmed": 1041
+      },
+      "swing_low:bullish": {
+       "confirmed": 1150
+      },
+      "swing_low:bearish": {
+       "confirmed": 1088
+      }
+     }
+    },
+    "structure": {
+     "total": 1661,
+     "by_type_and_status": {
+      "bos:bullish": {
+       "confirmed": 377
+      },
+      "choch:bearish": {
+       "confirmed": 429
+      },
+      "bos:bearish": {
+       "confirmed": 427
+      },
+      "choch:bullish": {
+       "confirmed": 428
+      }
+     }
+    },
+    "fvgs": {
+     "total": 5614,
+     "by_type_and_status": {
+      "fvg:bullish": {
+       "fully_mitigated": 2660,
+       "expired": 93,
+       "active": 6,
+       "partially_mitigated": 1
+      },
+      "fvg:bearish": {
+       "fully_mitigated": 2686,
+       "expired": 155,
+       "partially_mitigated": 6,
+       "active": 7
+      }
+     }
+    },
+    "order_blocks": {
+     "total": 1299,
+     "by_type_and_status": {
+      "order_block:bearish": {
+       "invalidated": 554,
+       "expired": 113,
+       "mitigated": 3,
+       "active": 5
+      },
+      "order_block:bullish": {
+       "invalidated": 540,
+       "expired": 81,
+       "active": 3
+      }
+     }
+    },
+    "liquidity_levels": {
+     "total": 4469,
+     "by_type_and_status": {
+      "BSL": {
+       "broken": 1123,
+       "swept": 894,
+       "expired": 197,
+       "active": 16
+      },
+      "SSL": {
+       "swept": 950,
+       "broken": 1140,
+       "expired": 142,
+       "active": 7
+      }
+     }
+    },
+    "liquidity_pools": {
+     "total": 317,
+     "by_type_and_status": {
+      "EQH": {
+       "broken": 79,
+       "swept": 67,
+       "superseded": 5,
+       "expired": 14,
+       "active": 1
+      },
+      "EQL": {
+       "swept": 57,
+       "broken": 79,
+       "expired": 7,
+       "superseded": 8
+      }
+     }
+    },
+    "sweeps": {
+     "total": 1546,
+     "by_type_and_status": {
+      "liquidity_sweep:bearish": {
+       "confirmed": 749
+      },
+      "liquidity_sweep:bullish": {
+       "confirmed": 797
+      }
+     }
+    },
+    "dealing_ranges": {
+     "total": 4451,
+     "by_type_and_status": {
+      "dealing_range": {
+       "superseded": 4450,
+       "active": 1
+      }
+     }
+    }
+   },
+   "latest": {
+    "trend": "bearish",
+    "last_break": {
+     "id": "SOLUSDT:15m:break:bearish:1796662800000",
+     "type": "bos",
+     "symbol": "SOL/USDT",
+     "timeframe": "15m",
+     "direction": "bearish",
+     "label": "BOS",
+     "detection_ts": 1796670000000,
+     "confirmation_ts": 1796670900000,
+     "upper": 59.63,
+     "lower": 59.63,
+     "midpoint": 59.63,
+     "status": "confirmed",
+     "valid": true,
+     "transitions": [],
+     "meta": {
+      "swing_id": "SOLUSDT:15m:swing_low:1796662800000",
+      "swing_ts": 1796662800000,
+      "swing_label": "LL",
+      "break_mode": "close",
+      "break_price": 59.59,
+      "trend_before": "bearish",
+      "first_break": false,
+      "confirmation_delay_bars": 0
+     },
+     "price_level": 59.63
+    },
+    "zone": {
+     "zone": "discount",
+     "position_pct": 0.3846153846153089,
+     "range_id": "SOLUSDT:15m:range:1796668200000",
+     "range_high": 62.23,
+     "range_low": 59.63,
+     "equilibrium": 60.93
+    }
+   }
+  },
+  {
+   "symbol": "SOL/USDT",
+   "timeframe": "1h",
+   "engine_version": "smc@1.0.0",
+   "config_id": "a252b3470491",
+   "candles": 35039,
+   "segments": 2,
+   "first_ts": 1670522400000,
+   "last_ts": 1796662800000,
+   "runtime_ms": 433.3,
+   "counts": {
+    "swings": {
+     "total": 4343,
+     "by_type_and_status": {
+      "swing_high": {
+       "confirmed": 1
+      },
+      "swing_high:bullish": {
+       "confirmed": 1045
+      },
+      "swing_low": {
+       "confirmed": 1
+      },
+      "swing_high:bearish": {
+       "confirmed": 1115
+      },
+      "swing_low:bullish": {
+       "confirmed": 1136
+      },
+      "swing_low:bearish": {
+       "confirmed": 1045
+      }
+     }
+    },
+    "structure": {
+     "total": 1648,
+     "by_type_and_status": {
+      "bos:bullish": {
+       "confirmed": 427
+      },
+      "choch:bearish": {
+       "confirmed": 392
+      },
+      "choch:bullish": {
+       "confirmed": 391
+      },
+      "bos:bearish": {
+       "confirmed": 438
+      }
+     }
+    },
+    "fvgs": {
+     "total": 4983,
+     "by_type_and_status": {
+      "fvg:bearish": {
+       "fully_mitigated": 2365,
+       "expired": 120,
+       "active": 13,
+       "partially_mitigated": 7
+      },
+      "fvg:bullish": {
+       "fully_mitigated": 2331,
+       "expired": 145,
+       "active": 1,
+       "partially_mitigated": 1
+      }
+     }
+    },
+    "order_blocks": {
+     "total": 1284,
+     "by_type_and_status": {
+      "order_block:bearish": {
+       "invalidated": 553,
+       "expired": 96,
+       "mitigated": 3,
+       "active": 7
+      },
+      "order_block:bullish": {
+       "invalidated": 512,
+       "expired": 112,
+       "active": 1
+      }
+     }
+    },
+    "liquidity_levels": {
+     "total": 4343,
+     "by_type_and_status": {
+      "BSL": {
+       "broken": 1119,
+       "swept": 862,
+       "expired": 161,
+       "active": 19
+      },
+      "SSL": {
+       "broken": 1082,
+       "swept": 909,
+       "expired": 188,
+       "active": 3
+      }
+     }
+    },
+    "liquidity_pools": {
+     "total": 283,
+     "by_type_and_status": {
+      "EQL": {
+       "broken": 58,
+       "swept": 49,
+       "superseded": 5,
+       "expired": 11
+      },
+      "EQH": {
+       "superseded": 8,
+       "swept": 57,
+       "broken": 85,
+       "expired": 9,
+       "active": 1
+      }
+     }
+    },
+    "sweeps": {
+     "total": 1469,
+     "by_type_and_status": {
+      "liquidity_sweep:bullish": {
+       "confirmed": 745
+      },
+      "liquidity_sweep:bearish": {
+       "confirmed": 724
+      }
+     }
+    },
+    "dealing_ranges": {
+     "total": 4332,
+     "by_type_and_status": {
+      "dealing_range": {
+       "superseded": 4331,
+       "active": 1
+      }
+     }
+    }
+   },
+   "latest": {
+    "trend": "bearish",
+    "last_break": {
+     "id": "SOLUSDT:1h:break:bearish:1796605200000",
+     "type": "choch",
+     "symbol": "SOL/USDT",
+     "timeframe": "1h",
+     "direction": "bearish",
+     "label": "CHoCH",
+     "detection_ts": 1796659200000,
+     "confirmation_ts": 1796662800000,
+     "upper": 60.33,
+     "lower": 60.33,
+     "midpoint": 60.33,
+     "status": "confirmed",
+     "valid": true,
+     "transitions": [],
+     "meta": {
+      "swing_id": "SOLUSDT:1h:swing_low:1796605200000",
+      "swing_ts": 1796605200000,
+      "swing_label": "HL",
+      "break_mode": "close",
+      "break_price": 59.97,
+      "trend_before": "bullish",
+      "first_break": false,
+      "confirmation_delay_bars": 0
+     },
+     "price_level": 60.33
+    },
+    "zone": {
+     "zone": "below_range",
+     "position_pct": -10.606060606060646,
+     "range_id": "SOLUSDT:1h:range:1796655600000",
+     "range_high": 62.97,
+     "range_low": 60.33,
+     "equilibrium": 61.65
+    }
+   }
+  },
+  {
+   "symbol": "SOL/USDT",
+   "timeframe": "4h",
+   "engine_version": "smc@1.0.0",
+   "config_id": "a252b3470491",
+   "candles": 8760,
+   "segments": 1,
+   "first_ts": 1670515200000,
+   "last_ts": 1796644800000,
+   "runtime_ms": 89.8,
+   "counts": {
+    "swings": {
+     "total": 1114,
+     "by_type_and_status": {
+      "swing_low": {
+       "confirmed": 1
+      },
+      "swing_high": {
+       "confirmed": 1
+      },
+      "swing_low:bearish": {
+       "confirmed": 263
+      },
+      "swing_high:bullish": {
+       "confirmed": 266
+      },
+      "swing_high:bearish": {
+       "confirmed": 293
+      },
+      "swing_low:bullish": {
+       "confirmed": 290
+      }
+     }
+    },
+    "structure": {
+     "total": 427,
+     "by_type_and_status": {
+      "bos:bearish": {
+       "confirmed": 111
+      },
+      "choch:bullish": {
+       "confirmed": 102
+      },
+      "bos:bullish": {
+       "confirmed": 112
+      },
+      "choch:bearish": {
+       "confirmed": 102
+      }
+     }
+    },
+    "fvgs": {
+     "total": 1283,
+     "by_type_and_status": {
+      "fvg:bearish": {
+       "fully_mitigated": 594,
+       "expired": 21,
+       "active": 12,
+       "partially_mitigated": 4
+      },
+      "fvg:bullish": {
+       "fully_mitigated": 612,
+       "expired": 38,
+       "active": 2
+      }
+     }
+    },
+    "order_blocks": {
+     "total": 320,
+     "by_type_and_status": {
+      "order_block:bearish": {
+       "invalidated": 142,
+       "expired": 17,
+       "active": 8,
+       "mitigated": 1
+      },
+      "order_block:bullish": {
+       "expired": 25,
+       "invalidated": 127
+      }
+     }
+    },
+    "liquidity_levels": {
+     "total": 1114,
+     "by_type_and_status": {
+      "SSL": {
+       "broken": 294,
+       "swept": 213,
+       "expired": 46,
+       "active": 1
+      },
+      "BSL": {
+       "swept": 192,
+       "broken": 323,
+       "expired": 29,
+       "active": 16
+      }
+     }
+    },
+    "liquidity_pools": {
+     "total": 69,
+     "by_type_and_status": {
+      "EQL": {
+       "broken": 27,
+       "expired": 4,
+       "swept": 6,
+       "superseded": 1
+      },
+      "EQH": {
+       "broken": 17,
+       "swept": 11,
+       "superseded": 3
+      }
+     }
+    },
+    "sweeps": {
+     "total": 356,
+     "by_type_and_status": {
+      "liquidity_sweep:bullish": {
+       "confirmed": 185
+      },
+      "liquidity_sweep:bearish": {
+       "confirmed": 171
+      }
+     }
+    },
+    "dealing_ranges": {
+     "total": 1103,
+     "by_type_and_status": {
+      "dealing_range": {
+       "superseded": 1102,
+       "active": 1
+      }
+     }
+    }
+   },
+   "latest": {
+    "trend": "bearish",
+    "last_break": {
+     "id": "SOLUSDT:4h:break:bearish:1796299200000",
+     "type": "bos",
+     "symbol": "SOL/USDT",
+     "timeframe": "4h",
+     "direction": "bearish",
+     "label": "BOS",
+     "detection_ts": 1796400000000,
+     "confirmation_ts": 1796414400000,
+     "upper": 62.35,
+     "lower": 62.35,
+     "midpoint": 62.35,
+     "status": "confirmed",
+     "valid": true,
+     "transitions": [],
+     "meta": {
+      "swing_id": "SOLUSDT:4h:swing_low:1796299200000",
+      "swing_ts": 1796299200000,
+      "swing_label": "LL",
+      "break_mode": "close",
+      "break_price": 62.13,
+      "trend_before": "bearish",
+      "first_break": false,
+      "confirmation_delay_bars": 0
+     },
+     "price_level": 62.35
+    },
+    "zone": {
+     "zone": "premium",
+     "position_pct": 84.90909090909095,
+     "range_id": "SOLUSDT:4h:range:1796659200000",
+     "range_high": 63.0,
+     "range_low": 52.0,
+     "equilibrium": 57.5
+    }
+   }
+  },
+  {
+   "symbol": "SOL/USDT",
+   "timeframe": "1d",
+   "engine_version": "smc@1.0.0",
+   "config_id": "a252b3470491",
+   "candles": 1720,
+   "segments": 1,
+   "first_ts": 1647993600000,
+   "last_ts": 1796515200000,
+   "runtime_ms": 19.1,
+   "counts": {
+    "swings": {
+     "total": 198,
+     "by_type_and_status": {
+      "swing_high": {
+       "confirmed": 1
+      },
+      "swing_low": {
+       "confirmed": 1
+      },
+      "swing_low:bearish": {
+       "confirmed": 48
+      },
+      "swing_high:bearish": {
+       "confirmed": 55
+      },
+      "swing_low:bullish": {
+       "confirmed": 49
+      },
+      "swing_high:bullish": {
+       "confirmed": 44
+      }
+     }
+    },
+    "structure": {
+     "total": 72,
+     "by_type_and_status": {
+      "bos:bearish": {
+       "confirmed": 18
+      },
+      "choch:bullish": {
+       "confirmed": 21
+      },
+      "choch:bearish": {
+       "confirmed": 21
+      },
+      "bos:bullish": {
+       "confirmed": 12
+      }
+     }
+    },
+    "fvgs": {
+     "total": 273,
+     "by_type_and_status": {
+      "fvg:bearish": {
+       "fully_mitigated": 118,
+       "partially_mitigated": 5,
+       "active": 6
+      },
+      "fvg:bullish": {
+       "fully_mitigated": 131,
+       "expired": 13
+      }
+     }
+    },
+    "order_blocks": {
+     "total": 58,
+     "by_type_and_status": {
+      "order_block:bullish": {
+       "invalidated": 24,
+       "expired": 6
+      },
+      "order_block:bearish": {
+       "invalidated": 21,
+       "active": 6,
+       "mitigated": 1
+      }
+     }
+    },
+    "liquidity_levels": {
+     "total": 198,
+     "by_type_and_status": {
+      "BSL": {
+       "broken": 51,
+       "swept": 39,
+       "active": 10
+      },
+      "SSL": {
+       "swept": 44,
+       "broken": 47,
+       "expired": 7
+      }
+     }
+    },
+    "liquidity_pools": {
+     "total": 10,
+     "by_type_and_status": {
+      "EQL": {
+       "swept": 3,
+       "broken": 1
+      },
+      "EQH": {
+       "broken": 3,
+       "swept": 3
+      }
+     }
+    },
+    "sweeps": {
+     "total": 73,
+     "by_type_and_status": {
+      "liquidity_sweep:bullish": {
+       "confirmed": 38
+      },
+      "liquidity_sweep:bearish": {
+       "confirmed": 35
+      }
+     }
+    },
+    "dealing_ranges": {
+     "total": 197,
+     "by_type_and_status": {
+      "dealing_range": {
+       "superseded": 196,
+       "active": 1
+      }
+     }
+    }
+   },
+   "latest": {
+    "trend": "bearish",
+    "last_break": {
+     "id": "SOLUSDT:1d:break:bearish:1795219200000",
+     "type": "bos",
+     "symbol": "SOL/USDT",
+     "timeframe": "1d",
+     "direction": "bearish",
+     "label": "BOS",
+     "detection_ts": 1796342400000,
+     "confirmation_ts": 1796428800000,
+     "upper": 64.87,
+     "lower": 64.87,
+     "midpoint": 64.87,
+     "status": "confirmed",
+     "valid": true,
+     "transitions": [],
+     "meta": {
+      "swing_id": "SOLUSDT:1d:swing_low:1795219200000",
+      "swing_ts": 1795219200000,
+      "swing_label": "LL",
+      "break_mode": "close",
+      "break_price": 57.61,
+      "trend_before": "bearish",
+      "first_break": false,
+      "confirmation_delay_bars": 0
+     },
+     "price_level": 64.87
+    },
+    "zone": {
+     "zone": "below_range",
+     "position_pct": -39.125799573560805,
+     "range_id": "SOLUSDT:1d:range:1796601600000",
+     "range_high": 74.25,
+     "range_low": 64.87,
+     "equilibrium": 69.56
+    }
+   }
+  }
+ ],
+ "mtf": {
+  "1h": {
+   "symbol": "SOL/USDT",
+   "base_timeframe": "1h",
+   "base_candles": 35039,
+   "base_trend_defined_pct": 99.96,
+   "higher": {
+    "4h": {
+     "htf_state_known_pct": 100.0,
+     "both_trends_defined": 34962,
+     "trend_agreement_pct": 64.88,
+     "htf_bullish_pct": 49.5,
+     "htf_bearish_pct": 50.28,
+     "base_breaks": {
+      "bos": {
+       "total": 865,
+       "htf_trend_defined": 863,
+       "in_htf_trend_direction": 575,
+       "in_htf_trend_direction_pct": 66.63
+      },
+      "choch": {
+       "total": 783,
+       "htf_trend_defined": 782,
+       "in_htf_trend_direction": 302,
+       "in_htf_trend_direction_pct": 38.62
+      }
+     }
+    },
+    "1d": {
+     "htf_state_known_pct": 100.0,
+     "both_trends_defined": 35024,
+     "trend_agreement_pct": 51.97,
+     "htf_bullish_pct": 52.47,
+     "htf_bearish_pct": 47.53,
+     "base_breaks": {
+      "bos": {
+       "total": 865,
+       "htf_trend_defined": 865,
+       "in_htf_trend_direction": 441,
+       "in_htf_trend_direction_pct": 50.98
+      },
+      "choch": {
+       "total": 783,
+       "htf_trend_defined": 783,
+       "in_htf_trend_direction": 374,
+       "in_htf_trend_direction_pct": 47.77
+      }
+     }
+    }
+   }
+  },
+  "15m": {
+   "symbol": "SOL/USDT",
+   "base_timeframe": "15m",
+   "base_candles": 35040,
+   "base_trend_defined_pct": 99.9,
+   "higher": {
+    "1h": {
+     "htf_state_known_pct": 99.99,
+     "both_trends_defined": 35002,
+     "trend_agreement_pct": 65.42,
+     "htf_bullish_pct": 47.39,
+     "htf_bearish_pct": 52.61,
+     "base_breaks": {
+      "bos": {
+       "total": 804,
+       "htf_trend_defined": 803,
+       "in_htf_trend_direction": 551,
+       "in_htf_trend_direction_pct": 68.62
+      },
+      "choch": {
+       "total": 857,
+       "htf_trend_defined": 857,
+       "in_htf_trend_direction": 335,
+       "in_htf_trend_direction_pct": 39.09
+      }
+     }
+    },
+    "4h": {
+     "htf_state_known_pct": 100.0,
+     "both_trends_defined": 35005,
+     "trend_agreement_pct": 52.03,
+     "htf_bullish_pct": 47.22,
+     "htf_bearish_pct": 52.78,
+     "base_breaks": {
+      "bos": {
+       "total": 804,
+       "htf_trend_defined": 804,
+       "in_htf_trend_direction": 416,
+       "in_htf_trend_direction_pct": 51.74
+      },
+      "choch": {
+       "total": 857,
+       "htf_trend_defined": 857,
+       "in_htf_trend_direction": 405,
+       "in_htf_trend_direction_pct": 47.26
+      }
+     }
+    },
+    "1d": {
+     "htf_state_known_pct": 100.0,
+     "both_trends_defined": 35005,
+     "trend_agreement_pct": 50.18,
+     "htf_bullish_pct": 46.58,
+     "htf_bearish_pct": 53.42,
+     "base_breaks": {
+      "bos": {
+       "total": 804,
+       "htf_trend_defined": 804,
+       "in_htf_trend_direction": 400,
+       "in_htf_trend_direction_pct": 49.75
+      },
+      "choch": {
+       "total": 857,
+       "htf_trend_defined": 857,
+       "in_htf_trend_direction": 424,
+       "in_htf_trend_direction_pct": 49.47
+      }
+     }
+    }
+   }
+  },
+  "5m": {
+   "symbol": "SOL/USDT",
+   "base_timeframe": "5m",
+   "base_candles": 105120,
+   "base_trend_defined_pct": 99.93,
+   "higher": {
+    "15m": {
+     "htf_state_known_pct": 100.0,
+     "both_trends_defined": 105015,
+     "trend_agreement_pct": 67.51,
+     "htf_bullish_pct": 48.59,
+     "htf_bearish_pct": 51.31,
+     "base_breaks": {
+      "bos": {
+       "total": 2449,
+       "htf_trend_defined": 2447,
+       "in_htf_trend_direction": 1694,
+       "in_htf_trend_direction_pct": 69.23
+      },
+      "choch": {
+       "total": 2541,
+       "htf_trend_defined": 2541,
+       "in_htf_trend_direction": 926,
+       "in_htf_trend_direction_pct": 36.44
+      }
+     }
+    },
+    "1h": {
+     "htf_state_known_pct": 99.99,
+     "both_trends_defined": 105042,
+     "trend_agreement_pct": 52.85,
+     "htf_bullish_pct": 47.39,
+     "htf_bearish_pct": 52.61,
+     "base_breaks": {
+      "bos": {
+       "total": 2449,
+       "htf_trend_defined": 2449,
+       "in_htf_trend_direction": 1284,
+       "in_htf_trend_direction_pct": 52.43
+      },
+      "choch": {
+       "total": 2541,
+       "htf_trend_defined": 2540,
+       "in_htf_trend_direction": 1174,
+       "in_htf_trend_direction_pct": 46.22
+      }
+     }
+    },
+    "4h": {
+     "htf_state_known_pct": 100.0,
+     "both_trends_defined": 105051,
+     "trend_agreement_pct": 49.6,
+     "htf_bullish_pct": 47.22,
+     "htf_bearish_pct": 52.78,
+     "base_breaks": {
+      "bos": {
+       "total": 2449,
+       "htf_trend_defined": 2449,
+       "in_htf_trend_direction": 1215,
+       "in_htf_trend_direction_pct": 49.61
+      },
+      "choch": {
+       "total": 2541,
+       "htf_trend_defined": 2541,
+       "in_htf_trend_direction": 1251,
+       "in_htf_trend_direction_pct": 49.23
+      }
+     }
+    },
+    "1d": {
+     "htf_state_known_pct": 100.0,
+     "both_trends_defined": 105051,
+     "trend_agreement_pct": 49.37,
+     "htf_bullish_pct": 46.58,
+     "htf_bearish_pct": 53.42,
+     "base_breaks": {
+      "bos": {
+       "total": 2449,
+       "htf_trend_defined": 2449,
+       "in_htf_trend_direction": 1215,
+       "in_htf_trend_direction_pct": 49.61
+      },
+      "choch": {
+       "total": 2541,
+       "htf_trend_defined": 2541,
+       "in_htf_trend_direction": 1270,
+       "in_htf_trend_direction_pct": 49.98
+      }
+     }
+    }
+   }
+  }
+ },
+ "verify": [
+  {
+   "check": "replay",
+   "symbol": "SOL/USDT",
+   "timeframe": "5m",
+   "candles": 105120,
+   "cuts_checked": 51,
+   "mismatches": 0,
+   "mismatch_cuts": [],
+   "seconds": 48.05
+  },
+  {
+   "check": "perturb_future",
+   "symbol": "SOL/USDT",
+   "timeframe": "5m",
+   "candles": 105120,
+   "cuts_checked": 51,
+   "mismatches": 0,
+   "mismatch_cuts": [],
+   "seconds": 104.78
+  },
+  {
+   "check": "replay",
+   "symbol": "SOL/USDT",
+   "timeframe": "15m",
+   "candles": 35040,
+   "cuts_checked": 51,
+   "mismatches": 0,
+   "mismatch_cuts": [],
+   "seconds": 14.78
+  },
+  {
+   "check": "perturb_future",
+   "symbol": "SOL/USDT",
+   "timeframe": "15m",
+   "candles": 35040,
+   "cuts_checked": 51,
+   "mismatches": 0,
+   "mismatch_cuts": [],
+   "seconds": 32.93
+  },
+  {
+   "check": "replay",
+   "symbol": "SOL/USDT",
+   "timeframe": "1h",
+   "candles": 35039,
+   "cuts_checked": 51,
+   "mismatches": 0,
+   "mismatch_cuts": [],
+   "seconds": 15.36
+  },
+  {
+   "check": "perturb_future",
+   "symbol": "SOL/USDT",
+   "timeframe": "1h",
+   "candles": 35039,
+   "cuts_checked": 51,
+   "mismatches": 0,
+   "mismatch_cuts": [],
+   "seconds": 31.88
+  },
+  {
+   "check": "replay",
+   "symbol": "SOL/USDT",
+   "timeframe": "4h",
+   "candles": 8760,
+   "cuts_checked": 51,
+   "mismatches": 0,
+   "mismatch_cuts": [],
+   "seconds": 3.61
+  },
+  {
+   "check": "perturb_future",
+   "symbol": "SOL/USDT",
+   "timeframe": "4h",
+   "candles": 8760,
+   "cuts_checked": 51,
+   "mismatches": 0,
+   "mismatch_cuts": [],
+   "seconds": 6.81
+  },
+  {
+   "check": "replay",
+   "symbol": "SOL/USDT",
+   "timeframe": "1d",
+   "candles": 1720,
+   "cuts_checked": 51,
+   "mismatches": 0,
+   "mismatch_cuts": [],
+   "seconds": 0.66
+  },
+  {
+   "check": "perturb_future",
+   "symbol": "SOL/USDT",
+   "timeframe": "1d",
+   "candles": 1720,
+   "cuts_checked": 51,
+   "mismatches": 0,
+   "mismatch_cuts": [],
+   "seconds": 1.32
+  }
+ ],
+ "example_report": {
+  "symbol": "SOL/USDT",
+  "timeframe": "1h",
+  "as_of_ts": 1796666400000,
+  "last_candle_ts": 1796662800000,
+  "last_close": 60.05,
+  "atr": 1.0117308595017287,
+  "higher_timeframes": [
+   "4h",
+   "1d"
+  ],
+  "engine_version": "smc@1.0.0",
+  "config_id": "a252b3470491",
+  "confluence_config": {
+   "weights": {
+    "structure": 20.0,
+    "break": 15.0,
+    "fvg": 10.0,
+    "order_block": 15.0,
+    "liquidity_sweep": 15.0,
+    "premium_discount": 10.0,
+    "htf_alignment": 15.0
+   },
+   "recent_bars": 24,
+   "proximity_atr": 1.0,
+   "bias_threshold": 20.0
+  },
+  "max_points": 100.0,
+  "factors": [
+   {
+    "name": "structure",
+    "weight": 20.0,
+    "direction": "bearish",
+    "bullish_strength": 0.0,
+    "bearish_strength": 1.0,
+    "bullish_points": 0.0,
+    "bearish_points": 20.0,
+    "reason": "trend is bearish: latest confirmed break is a bearish CHoCH of the swing at 60.33",
+    "evidence": [
+     {
+      "id": "SOLUSDT:1h:break:bearish:1796605200000",
+      "type": "choch",
+      "direction": "bearish",
+      "upper": 60.33,
+      "lower": 60.33,
+      "status": "confirmed",
+      "confirmation_ts": 1796662800000
+     }
+    ]
+   },
+   {
+    "name": "break",
+    "weight": 15.0,
+    "direction": "bearish",
+    "bullish_strength": 0.0,
+    "bearish_strength": 1.0,
+    "bullish_points": 0.0,
+    "bearish_points": 15.0,
+    "reason": "bearish CHoCH confirmed 1 candle(s) ago (close beyond 60.33)",
+    "evidence": [
+     {
+      "id": "SOLUSDT:1h:break:bearish:1796605200000",
+      "type": "choch",
+      "direction": "bearish",
+      "upper": 60.33,
+      "lower": 60.33,
+      "status": "confirmed",
+      "confirmation_ts": 1796662800000,
+      "bars_ago": 1
+     }
+    ]
+   },
+   {
+    "name": "fvg",
+    "weight": 10.0,
+    "direction": "bearish",
+    "bullish_strength": 0.0,
+    "bearish_strength": 0.6046,
+    "bullish_points": 0.0,
+    "bearish_points": 6.0464,
+    "reason": "bearish FVG [60.45, 60.83] (0.40 ATR away)",
+    "evidence": [
+     {
+      "id": "SOLUSDT:1h:fvg:bearish:1796659200000",
+      "type": "fvg",
+      "direction": "bearish",
+      "upper": 60.83,
+      "lower": 60.45,
+      "status": "active",
+      "confirmation_ts": 1796666400000,
+      "distance": 0.4000000000000057,
+      "strength": 0.604637936815525,
+      "mitigation_pct": 0.0
+     }
+    ]
+   },
+   {
+    "name": "order_block",
+    "weight": 15.0,
+    "direction": "neutral",
+    "bullish_strength": 0,
+    "bearish_strength": 0,
+    "bullish_points": 0.0,
+    "bearish_points": 0.0,
+    "reason": "no valid order block contains the price or lies within 1 ATR",
+    "evidence": []
+   },
+   {
+    "name": "liquidity_sweep",
+    "weight": 15.0,
+    "direction": "bullish",
+    "bullish_strength": 1.0,
+    "bearish_strength": 0.0,
+    "bullish_points": 15.0,
+    "bearish_points": 0.0,
+    "reason": "sell-side liquidity at 60.33 swept 3 candle(s) ago -> bullish",
+    "evidence": [
+     {
+      "id": "SOLUSDT:1h:sweep:bullish:1796652000000",
+      "type": "liquidity_sweep",
+      "direction": "bullish",
+      "upper": 60.33,
+      "lower": 60.33,
+      "status": "confirmed",
+      "confirmation_ts": 1796655600000,
+      "bars_ago": 3
+     }
+    ]
+   },
+   {
+    "name": "premium_discount",
+    "weight": 10.0,
+    "direction": "neutral",
+    "bullish_strength": 0,
+    "bearish_strength": 0,
+    "bullish_points": 0.0,
+    "bearish_points": 0.0,
+    "reason": "price below the dealing range: range no longer contains price",
+    "evidence": [
+     {
+      "id": "SOLUSDT:1h:range:1796655600000",
+      "type": "dealing_range",
+      "direction": "neutral",
+      "upper": 62.97,
+      "lower": 60.33,
+      "status": "active",
+      "confirmation_ts": 1796655600000,
+      "position_pct": -10.606060606060646
+     }
+    ]
+   },
+   {
+    "name": "htf_alignment",
+    "weight": 15.0,
+    "direction": "bearish",
+    "bullish_strength": 0.0,
+    "bearish_strength": 1.0,
+    "bullish_points": 0.0,
+    "bearish_points": 15.0,
+    "reason": "4h trend bearish; 1d trend bearish",
+    "evidence": [
+     {
+      "timeframe": "4h",
+      "trend": "bearish",
+      "last_closed_candle_ts": 1796644800000,
+      "last_break_id": "SOLUSDT:4h:break:bearish:1796299200000"
+     },
+     {
+      "timeframe": "1d",
+      "trend": "bearish",
+      "last_closed_candle_ts": 1796515200000,
+      "last_break_id": "SOLUSDT:1d:break:bearish:1795219200000"
+     }
+    ]
+   }
+  ],
+  "bullish_score": 15.0,
+  "bearish_score": 56.0464,
+  "net_score": -41.0464,
+  "context_bias": "bearish",
+  "context_bias_rule": "net >= 20 bullish, net <= -20 bearish, otherwise neutral",
+  "analysis_only": true,
+  "orders_created": 0,
+  "disclaimer": "Descriptive market-structure context only. Not a trading signal: no order is created from this report. The weights are not optimised or validated, and no SMC rule in this project has a demonstrated statistical edge.",
+  "alignment": {
+   "symbol": "SOL/USDT",
+   "as_of_ts": 1796666400000,
+   "base_timeframe": "1h",
+   "base_trend": "bearish",
+   "base_last_close": 60.05,
+   "higher": {
+    "4h": {
+     "trend": "bearish",
+     "aligned_with_base": true,
+     "last_closed_candle_ts": 1796644800000,
+     "last_break": {
+      "id": "SOLUSDT:4h:break:bearish:1796299200000",
+      "type": "bos",
+      "direction": "bearish",
+      "confirmation_ts": 1796414400000
+     },
+     "base_price_zone": {
+      "zone": "premium",
+      "position_pct": 73.18181818181816,
+      "range_id": "SOLUSDT:4h:range:1796659200000",
+      "range_high": 63.0,
+      "range_low": 52.0,
+      "equilibrium": 57.5
+     }
+    },
+    "1d": {
+     "trend": "bearish",
+     "aligned_with_base": true,
+     "last_closed_candle_ts": 1796515200000,
+     "last_break": {
+      "id": "SOLUSDT:1d:break:bearish:1795219200000",
+      "type": "bos",
+      "direction": "bearish",
+      "confirmation_ts": 1796428800000
+     },
+     "base_price_zone": {
+      "zone": "below_range",
+      "position_pct": -51.3859275053306,
+      "range_id": "SOLUSDT:1d:range:1796601600000",
+      "range_high": 74.25,
+      "range_low": 64.87,
+      "equilibrium": 69.56
+     }
+    }
+   }
+  },
+  "data": {
+   "1h": {
+    "candles": 35039,
+    "last_candle_ts": 1796662800000,
+    "last_close_ts": 1796666400000
+   },
+   "4h": {
+    "candles": 8760,
+    "last_candle_ts": 1796644800000,
+    "last_close_ts": 1796659200000
+   },
+   "1d": {
+    "candles": 1720,
+    "last_candle_ts": 1796515200000,
+    "last_close_ts": 1796601600000
+   }
+  },
+  "data_stale": false
+ },
+ "benchmark": [
+  "synthetic 5m random walk (default config)",
+  "  analyze 100,000 candles:   1.39s  (    72k candles/s)  objects=69,361",
+  "  analyze 250,000 candles:   3.54s  (    71k candles/s)  objects=174,506",
+  "  analyze 500,000 candles:   7.22s  (    69k candles/s)  objects=348,294",
+  "  analyze 500k with 80 gaps (81 segments):   6.91s",
+  "real cached SOL/USDT candles (full cache)",
+  "   5m: 105,120 candles  analyze  1155.4 ms  objects=73,398",
+  "  15m:  35,040 candles  analyze   360.2 ms  objects=23,826",
+  "   1h:  35,039 candles  analyze   335.6 ms  objects=22,685",
+  "   4h:   8,760 candles  analyze    85.5 ms  objects=5,786",
+  "   1d:   1,720 candles  analyze    19.6 ms  objects=1,079",
+  "view as_of (1h full history)                 0.78 ms",
+  "view to_dict, all 22,685 objects           37.3 ms",
+  "chart objects (last 30 days)                 37.7 ms",
+  "live snapshot from last   500 1h candles       6.2 ms",
+  "live snapshot from last 2,000 1h candles      21.0 ms",
+  "live snapshot from last 5,000 1h candles      50.5 ms",
+  "MTF alignment frame 1h + 4h + 1d (35,039 rows)     13.0 ms",
+  "MTF view_at (3 timeframes)                   1.01 ms",
+  "confluence report                            1.47 ms",
+  "MTF alignment frame 5m + 4 HTFs (105,120 rows)     46.4 ms",
+  "synthetic 4 years 1h+4h+1d: analyze all + align    0.54s"
+ ]
+}

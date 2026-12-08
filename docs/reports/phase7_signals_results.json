@@ -1,0 +1,231 @@
+{
+ "phase": 7,
+ "engine_version": "signals@1.0.0",
+ "config_id": {
+  "veto (default)": "42e2a0455fec",
+  "off": "d6b7b1c06a5a"
+ },
+ "feature_schema_id": "sol_ta@1.0.0#3eaf836965d6",
+ "snapshot": {
+  "manifest": "data/snapshots/phase5_ml.json",
+  "snapshot_id": "SOLUSDT-20261207T180000Z-00044c0789da",
+  "fingerprint": "00044c0789dae92163416393dbbed7c82504dbe05a9902378af1ab123455f95a",
+  "end": "2026-12-07T18:00:00Z"
+ },
+ "phase5_reproduction": {
+  "reproduced": true,
+  "stage": "full",
+  "reference_run_id": "20261207T183816Z",
+  "run_id": "20261208T051721Z_reproduce",
+  "dataset_fingerprint": "38bd3b831ce6e85eb2554a6d9d073109aec7f0b768e5f35310b8df29e0a7a6e9",
+  "differences": 0,
+  "rel_tol": 0.0,
+  "ignored_keys": [
+   "run_id",
+   "runtime_seconds",
+   "post_run_additions",
+   "data_snapshot",
+   "reproduction",
+   "models.*.registry"
+  ]
+ },
+ "history_stats": {
+  "veto": {
+   "model": "random_forest-v1-20261207T183933Z",
+   "first": "2026-03-06T17:00:00Z",
+   "last": "2026-12-07T18:00:00Z",
+   "decisions": 6626,
+   "seconds": 34.8,
+   "status": {
+    "evaluated": 6626
+   },
+   "direction": {
+    "HOLD": 6590,
+    "SELL": 17,
+    "BUY": 19
+   },
+   "issues": {},
+   "duplicates": 75,
+   "confidence": {
+    "medium": 26,
+    "high": 10
+   },
+   "rr_net_median": 1.952,
+   "stop_atr_median": 1.247,
+   "signals_per_month_mean": 3.6,
+   "months_without_signal": 1,
+   "by_year": {
+    "2026 SELL": 17,
+    "2026 BUY": 19
+   },
+   "funnel_pct_of_evaluated": {
+    "BUY": {
+     "smc_bias": 32.72,
+     "smc_trend": 32.52,
+     "smc_trigger": 31.63,
+     "smc_location": 23.72,
+     "htf_confirmation": 8.96,
+     "ml": 8.96,
+     "technical": 7.24,
+     "volatility": 7.24,
+     "stop_loss": 4.83,
+     "take_profit": 4.17,
+     "reward_vs_costs": 3.76,
+     "risk_reward": 1.21,
+     "confidence": 0.91
+    },
+    "SELL": {
+     "smc_bias": 32.69,
+     "smc_trend": 32.63,
+     "smc_trigger": 31.62,
+     "smc_location": 24.22,
+     "htf_confirmation": 6.81,
+     "ml": 5.93,
+     "technical": 5.15,
+     "volatility": 5.15,
+     "stop_loss": 3.21,
+     "take_profit": 2.79,
+     "reward_vs_costs": 2.6,
+     "risk_reward": 0.91,
+     "confidence": 0.77
+    }
+   }
+  },
+  "off": {
+   "model": null,
+   "first": "2022-12-08T19:00:00Z",
+   "last": "2026-12-07T18:00:00Z",
+   "decisions": 35039,
+   "seconds": 119.3,
+   "status": {
+    "unavailable": 502,
+    "evaluated": 34537
+   },
+   "direction": {
+    "HOLD": 34304,
+    "SELL": 126,
+    "BUY": 107
+   },
+   "issues": {
+    "atr_unavailable": 82,
+    "htf_data_missing": 1,
+    "features_unavailable": 502
+   },
+   "duplicates": 563,
+   "confidence": {
+    "medium": 161,
+    "high": 72
+   },
+   "rr_net_median": 2.308,
+   "stop_atr_median": 1.133,
+   "signals_per_month_mean": 4.76,
+   "months_without_signal": 0,
+   "by_year": {
+    "2022 SELL": 4,
+    "2023 BUY": 40,
+    "2023 SELL": 22,
+    "2024 BUY": 28,
+    "2024 SELL": 32,
+    "2025 SELL": 38,
+    "2025 BUY": 19,
+    "2026 BUY": 20,
+    "2026 SELL": 30
+   },
+   "funnel_pct_of_evaluated": {
+    "BUY": {
+     "smc_bias": 31.8,
+     "smc_trend": 31.68,
+     "smc_trigger": 30.92,
+     "smc_location": 24.12,
+     "htf_confirmation": 9.71,
+     "ml": 9.71,
+     "technical": 8.3,
+     "volatility": 8.3,
+     "stop_loss": 4.97,
+     "take_profit": 4.19,
+     "reward_vs_costs": 4.04,
+     "risk_reward": 1.17,
+     "confidence": 0.88
+    },
+    "SELL": {
+     "smc_bias": 32.99,
+     "smc_trend": 32.91,
+     "smc_trigger": 31.85,
+     "smc_location": 24.98,
+     "htf_confirmation": 8.38,
+     "ml": 8.38,
+     "technical": 7.14,
+     "volatility": 7.14,
+     "stop_loss": 4.75,
+     "take_profit": 4.44,
+     "reward_vs_costs": 4.29,
+     "risk_reward": 1.72,
+     "confidence": 1.42
+    }
+   }
+  }
+ },
+ "non_repainting_real_data": {
+  "veto": {
+   "start": "2026-11-16T22:00:00Z",
+   "end": "2026-12-07T18:00:00Z",
+   "results": [
+    {
+     "check": "replay",
+     "cuts_checked": 14,
+     "decisions_compared": 3608,
+     "mismatches": 0,
+     "mismatch_cuts": [],
+     "actionable_in_full": 1,
+     "seconds": 38.49
+    },
+    {
+     "check": "perturb",
+     "cuts_checked": 14,
+     "decisions_compared": 3608,
+     "mismatches": 0,
+     "mismatch_cuts": [],
+     "seconds": 66.06
+    }
+   ]
+  },
+  "off": {
+   "start": "2026-11-16T22:00:00Z",
+   "end": "2026-12-07T18:00:00Z",
+   "results": [
+    {
+     "check": "replay",
+     "cuts_checked": 14,
+     "decisions_compared": 3608,
+     "mismatches": 0,
+     "mismatch_cuts": [],
+     "actionable_in_full": 3,
+     "seconds": 33.59
+    },
+    {
+     "check": "perturb",
+     "cuts_checked": 14,
+     "decisions_compared": 3608,
+     "mismatches": 0,
+     "mismatch_cuts": [],
+     "seconds": 59.76
+    }
+   ]
+  }
+ },
+ "benchmark_lines": [
+  "snapshot load + fingerprint verification (3 timeframes)    0.03 s",
+  "[ml veto] context: SMC 1h/4h/1d + 47 features + ML over 35,039 candles    0.90 s",
+  "[ml veto] inputs at one candle (3 SMC views + rows)               1.49 ms",
+  "[ml veto] one evaluation (all gates, signal record)               3.97 ms",
+  "[ml veto] latest decision (replays the 168-candle dedupe window)   0.87 s",
+  "[ml veto] history 2,000 candles    11.01 s  (  182 decisions/s)",
+  "[ml off ] context: SMC 1h/4h/1d + 47 features + ML over 35,039 candles    0.71 s",
+  "[ml off ] inputs at one candle (3 SMC views + rows)               1.36 ms",
+  "[ml off ] one evaluation (all gates, signal record)               3.83 ms",
+  "[ml off ] latest decision (replays the 168-candle dedupe window)   1.08 s",
+  "[ml off ] history 2,000 candles    13.10 s  (  153 decisions/s)"
+ ],
+ "outcomes_evaluated": false,
+ "note": "Descriptive only. Signal outcomes (returns) were deliberately not computed; profitability is for the Phase 8 backtester under a pre-registered protocol."
+}

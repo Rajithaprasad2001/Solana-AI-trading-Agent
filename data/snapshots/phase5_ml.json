@@ -1,0 +1,57 @@
+{
+ "format": "snapshot-v1",
+ "snapshot_id": "SOLUSDT-20261207T180000Z-00044c0789da",
+ "name": "phase5_ml",
+ "symbol": "SOL/USDT",
+ "source": "binance",
+ "end_ms": 1796666400000,
+ "end": "2026-12-07T18:00:00Z",
+ "boundary_rule": "candle included iff start_ms <= open_time and open_time + timeframe <= end_ms (closed by end_ms); times are UTC epoch milliseconds, candle open times",
+ "fingerprint": "00044c0789dae92163416393dbbed7c82504dbe05a9902378af1ab123455f95a",
+ "timeframes": {
+  "1h": {
+   "start_ms": 1670522400000,
+   "start": "2022-12-08T18:00:00Z",
+   "rows": 35039,
+   "first_open_ms": 1670522400000,
+   "first_open": "2022-12-08T18:00:00Z",
+   "last_open_ms": 1796662800000,
+   "last_open": "2026-12-07T17:00:00Z",
+   "last_close_ms": 1796666400000,
+   "last_close": "2026-12-07T18:00:00Z",
+   "gaps": 1,
+   "missing_candles": 1,
+   "sha256": "7953bbf6edd62a2923e6c92bbad240ba19260ec69120e08ec0b98d96c8ef1414"
+  },
+  "4h": {
+   "start_ms": 1670515200000,
+   "start": "2022-12-08T16:00:00Z",
+   "rows": 8760,
+   "first_open_ms": 1670515200000,
+   "first_open": "2022-12-08T16:00:00Z",
+   "last_open_ms": 1796644800000,
+   "last_open": "2026-12-07T12:00:00Z",
+   "last_close_ms": 1796659200000,
+   "last_close": "2026-12-07T16:00:00Z",
+   "gaps": 0,
+   "missing_candles": 0,
+   "sha256": "006b55e0c1a51c2547d700d1a227d09722d5c33fecedbfe063a6010f610b2a3f"
+  },
+  "1d": {
+   "start_ms": 1647993600000,
+   "start": "2022-03-23T00:00:00Z",
+   "rows": 1720,
+   "first_open_ms": 1647993600000,
+   "first_open": "2022-03-23T00:00:00Z",
+   "last_open_ms": 1796515200000,
+   "last_open": "2026-12-06T00:00:00Z",
+   "last_close_ms": 1796601600000,
+   "last_close": "2026-12-07T00:00:00Z",
+   "gaps": 0,
+   "missing_candles": 0,
+   "sha256": "76cf9151a58f89f1df20dee10648380fe12d9602a26b8ddacf1f60a3d391318b"
+  }
+ },
+ "created_at": "2026-12-08T05:17:09.452Z",
+ "notes": "Candles used by the Phase 5 run 20261207T183816Z (cache last updated 2026-12-07T18:22Z, before the run). Expected ML dataset fingerprint 38bd3b831ce6e85eb2554a6d9d073109aec7f0b768e5f35310b8df29e0a7a6e9."
+}
