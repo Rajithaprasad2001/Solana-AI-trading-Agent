@@ -139,7 +139,7 @@ The tests also confirm that the harness catches a deliberately leaky model.
 
 ```
 Signal ─► SignalValidator.check(signal, now_ms, current_price, accepted_setups)
-       ─► RiskValidator.evaluate(signal, account=AccountState, now_ms, market_price) -> RiskDecision   (Phase 8)
+       ─► RiskEngine.evaluate(signal, account=PortfolioState, now_ms, market_price, market_ts) -> RiskDecision   (app.risk, Phase 8)
        ─► PaperOrderIntent.from_approval(signal, decision, now_ms, market_price)                     (paper only)
 ```
 
@@ -151,10 +151,10 @@ cases:
 - the signal fails `SignalValidator` at that moment (for example, it has
   expired or drifted).
 
-Size always comes from the risk decision. Phase 7 ships no `RiskValidator`
-implementation and no executor, so no order intent can be created outside
-tests. The legacy `strategy/risk_manager.py` and `main.py` are unchanged and
-are not connected to this engine.
+The size, stop and target always come from the risk decision. Phase 8 added
+the implementation, `app.risk.RiskEngine` (see [RISK.md](RISK.md)). There is
+still no executor (Phase 9). The legacy `strategy/risk_manager.py` and
+`main.py` are unchanged and are not connected to this engine.
 
 ## 7. Known limitations
 
@@ -170,7 +170,7 @@ are not connected to this engine.
   slippage beyond the cost model, partial fills and position management are for
   Phases 8–9.
 - **One position per setup** is not enforced here. Deduplication is per setup
-  key, and exposure limits are the risk validator's job.
+  key, and exposure limits are the risk engine's job (Phase 8).
 - **Speed.** A full 4-year history (35,039 candles, ML off) takes about
   2 minutes (about 290 decisions/s, dominated by SMC views). A live decision
   replays the 168-candle window and takes about 1 s.

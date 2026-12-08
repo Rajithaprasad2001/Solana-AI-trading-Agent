@@ -12,8 +12,9 @@ Phase plan: see PROJECT_AUDIT.md §8. Each phase is reported before the next sta
 | 5. ML engine | ✅ Done — verdict: **no proven edge** | see log |
 | 6. SMC engine | ✅ Done — analysis only, non-repainting verified; no edge claimed | see log |
 | 7. Data snapshots + signal engine | ✅ Done — analysis only, non-repainting verified; no edge claimed | see log |
-| 8. Backtester and risk engine | ⏳ Next (awaiting review of Phase 7) | |
-| 9–15 | Not started | |
+| 8. Risk management engine | ✅ Done — research defaults, paper only; no profitability claimed | see log |
+| 9. Paper trading | ⏳ Next (awaiting review of Phase 8) | |
+| 10–15 | Not started | |
 
 ## Phase 0 — 2026-12-07
 
@@ -437,3 +438,99 @@ Docs: `docs/DATA_SNAPSHOTS.md`, `docs/SIGNALS.md`, `docs/SIGNAL_RULES.md`. Resul
 - No orders, no exchange calls and no model deployment.
 - Nothing in `app/signals` is imported by `main.py`, the strategy or the legacy risk manager.
 - `ai/sol_model.joblib` (sha256 `6590e3f8…`), the registered models, the Phase 5 reports and `docs/ML.md` (protocol hash `98167a66…`) are unchanged.
+
+## Phase 8 — 2026-12-08
+
+`app/risk` is an independent, institution-style risk engine for paper trading only. It sits between the signal engine and the paper broker (Phase 9). Docs: `docs/RISK.md` and `docs/RISK_CONFIG.md`. Results: `docs/reports/phase8_risk_results.md` and `.json`.
+
+**Components**
+- `money.py`: Decimal money math (floats converted via their `repr`; NaN, inf and bool rejected).
+- `config.py`: `RiskConfig` with the research defaults 1% risk per trade, 3% daily loss and 10% drawdown (validated, hashed id), plus `InstrumentSpec` (SOL/USDT tick 0.01, step 0.001, min notional 5).
+- `sizing.py`:
+  - the risk budget includes fees on both legs plus entry and stop slippage;
+  - quantities are floored to the step;
+  - the output gives notional, entry and exit costs, and max expected loss;
+  - no size is ever computed without a valid stop.
+- `stops.py`:
+  - ATR, swing, structure and order-block stops; invalidated or breached structural levels are rejected;
+  - stops are rounded away from entry;
+  - limits are 0.2–8% of entry and 0.25–4 ATR;
+  - `tighten_stop` refuses any widening.
+- `targets.py`:
+  - net R:R targets (1:1.5, 1:2, 1:3) with fees and entry, stop and target slippage;
+  - a target is not assumed to fill at its price;
+  - optional partial take-profits.
+- `portfolio.py`: positions, equity, available balance, exposure, open risk, consistency checks.
+- `monitors.py`: drawdown from peak, UTC daily loss, consecutive losses, cooldowns (1 h after a loss, 24 h after 3 losses in a row).
+- `killswitch.py`:
+  - DISABLED by default, no live mode;
+  - HALTED on breaches or a manual kill, with manual resume;
+  - a daily-loss halt releases at the next UTC midnight;
+  - every change is logged; atomic JSON persistence.
+- `engine.py`:
+  - `RiskEngine` implements the Phase 7 `RiskValidator` protocol with checks R1–R9 and explicit reason codes;
+  - each new trade's budget is cut to the remaining open-risk, daily-loss and drawdown room, with exposure caps;
+  - fail closed: inconsistent portfolios, invalid market data and calculation errors halt trading.
+- `analytics.py`: `risk_report` dashboard JSON.
+- `__main__.py`: CLI `config`, `size`, `signals`.
+
+**Phase 7 contract change (backward compatible)**
+- `RiskDecision` gained optional `stop_loss`, `take_profit` and `plan` fields.
+- `PaperOrderIntent.from_approval` uses the risk engine's levels and re-checks their sides.
+- The Phase 7 tests still pass unchanged.
+
+**Results** (descriptive; no outcomes simulated)
+
+| | ML veto | ML off |
+|---|---|---|
+| Phase 7 signals on the Phase 5 snapshot | 36 | 233 |
+| Approved | 32 | 224 |
+| Rejected | 4 (all `risk_reward_below_minimum`) | 9 (6 R:R, 3 `stop_too_wide`) |
+
+- **Why some are rejected:** the risk engine assumes stop slippage of 0.1% (the signal engine assumes 0.05%) and rounds conservatively.
+- **Sizing:** every approved trade loses at most 1% of equity at its stop, costs included (median 99.999 of 100 USDT).
+- **Notional cap:** the 100% gross exposure cap bound 6 of 32 and 26 of 224 trades.
+
+**Benchmarks**
+
+| Operation | Time |
+|---|---|
+| `size_position` | 6.9 µs |
+| Full `evaluate` | 145–165 µs (about 6–7k/s) |
+| `risk_report` | 56 µs |
+
+**Tests**
+- **510 offline tests pass**, 123 of them new in `tests/risk`. They cover:
+  - position sizing: hand-checked examples for both sides, the cost identity, equality with the Phase 5 `CostModel`, step rounding, notional and maximum-quantity caps, instrument minimums;
+  - a 3,000-case property test: the budget is never exceeded, and the budget is used fully;
+  - invalid and missing stops, invalid account balances, and floating-point precision;
+  - every stop method and validation code, and the no-widening rule;
+  - net R:R targets rounding and their floors, target fills, target validation, partial take-profits;
+  - fees and slippage;
+  - maximum positions, conflicting positions, open-risk room and limit, exposure and balance caps, multiple open positions;
+  - daily-loss halt and automatic release, daily-loss room, drawdown halt and manual resume, consecutive losses and cooldowns;
+  - every kill switch state and transition, no live mode, persistence;
+  - inconsistent portfolios, invalid or stale market data, fail-closed behaviour on exceptions;
+  - paper intent only from an approval, using the risk engine's levels;
+  - a real signal from the signal engine, analytics JSON, config validation;
+  - independence: no signal-rule, exchange or order code in `app/risk`.
+- **9 network tests pass.**
+
+**Fixed during the phase**
+- A BUY stop above entry was reported as `stop_already_breached` instead of `invalid_stop_loss`. The side check is now done against the signal's entry reference, before the market-breach check.
+- Two test expectations were wrong; the engine was correct in both:
+  - a drawdown from 11,000 to 10,300 is 6.36%, not 5%;
+  - one engine instance correctly refuses time going backwards, so the reason-code test now uses a fresh engine per case.
+
+**Known limitations** (see `docs/RISK.md` §11)
+- The defaults have not been validated against returns. That is the backtest's job, under a pre-registered protocol.
+- There is no model for a gap through the stop.
+- The instrument spec is static.
+- Short selling assumes a margin or perpetual venue, with no borrow or funding costs.
+- The day's starting equity is the first value observed in the UTC day.
+- Monitor state is process-local; it will be persisted in Phase 9.
+
+**Not done (by design)**
+- No orders, no exchange calls and no real-money path.
+- No model changes: `ai/sol_model.joblib` (sha256 `6590e3f8…`), the registered models, the Phase 5 results and `docs/ML.md` (hash `98167a66…`) are unchanged.
+- `main.py` and the legacy `strategy/risk_manager.py` are unchanged and are not connected.

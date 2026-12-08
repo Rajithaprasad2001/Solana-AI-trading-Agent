@@ -5,6 +5,7 @@ This document describes the current state and is updated each phase. For the ori
 **Safety invariants**
 - Research and paper trading only. `Settings` raises an error if `LIVE_TRADING_ENABLED=true`.
 - The platform uses public market-data endpoints only. No API key is passed to ccxt, and no code exists to place orders, read balances or make withdrawals.
+- The risk kill switch (`app.risk`) starts DISABLED and has no live mode.
 
 ## 1. Layout
 
@@ -75,6 +76,18 @@ app/                      new modular code (grows phase by phase)
     ├── verify.py         replay + future-perturbation checks for decision series
     ├── service.py        SignalService: live cache or snapshot → decisions
     └── __main__.py       CLI: python -m app.signals {latest,history,verify}
+└── risk/                 Phase 8: independent risk engine, paper only (docs/RISK.md, docs/RISK_CONFIG.md)
+    ├── money.py          Decimal conversion (float repr, NaN/inf rejected), tick/step rounding
+    ├── config.py         RiskConfig (research defaults, validated, hashed id), InstrumentSpec, Costs
+    ├── sizing.py         net loss/gain per unit with fees + slippage; size_position
+    ├── stops.py          ATR / swing / structure / order-block stops, validate_stop, tighten_stop (never widens)
+    ├── targets.py        net R:R targets (1:1.5, 1:2, 1:3), validation, partial take-profits
+    ├── portfolio.py      Position, PortfolioState: equity, exposure, open risk, consistency checks
+    ├── monitors.py       RiskMonitor: drawdown, UTC daily loss, loss streak, cooldowns
+    ├── killswitch.py     KillSwitch ENABLED / DISABLED (default) / HALTED, audit log, persistence
+    ├── engine.py         RiskEngine (implements RiskValidator): checks R1-R9 → RiskDecision with reason codes
+    ├── analytics.py      risk_report: dashboard JSON
+    └── __main__.py       CLI: python -m app.risk {config,size,signals}
 
 legacy root modules       main.py, live_feed.py, ai/, strategy/, backtest/, paper/, gui/
                           (replaced progressively; see PROJECT_AUDIT.md §8)
@@ -83,13 +96,15 @@ legacy/                   superseded files, kept for reference
 scripts/bench_features.py feature pipeline benchmark
 scripts/bench_smc.py      SMC engine benchmark
 scripts/bench_signals.py  signal engine benchmark (Phase 5 snapshot)
+scripts/bench_risk.py     risk engine benchmark
 data/snapshots/           committed snapshot manifests (phase5_ml.json pins the Phase 5 data)
 docs/FEATURES.md          feature schema documentation
 docs/ML.md                ML protocol, written before the real-data run (sha256 stored in results)
 docs/SMC.md, SMC_RULES.md SMC overview / exact detection rules
 docs/DATA_SNAPSHOTS.md    reproducible data snapshots
 docs/SIGNALS.md, SIGNAL_RULES.md signal engine overview / exact decision rules
-docs/reports/             evaluation reports (phase5_ml_*, phase6_smc_results.*, phase7_signals_results.*)
+docs/RISK.md, RISK_CONFIG.md risk engine overview / every risk setting
+docs/reports/             evaluation reports (phase5_ml_*, phase6_smc_results.*, phase7_signals_results.*, phase8_risk_results.*)
 models/registry/          candidate models: metadata.json + index.json committed, *.joblib git-ignored
 tests/                    pytest; tests/network/* run only with -m network
 ```
@@ -212,7 +227,7 @@ SignalService ─► build_context: SMC (1h/4h/1d) · features · ML probabiliti
 SignalEngine.evaluate    G1 data → per direction G2 SMC · G3 HTF · G4 ML · G5 technical · G6 volatility
                          · G7 stop/target/net R:R · G8 confidence → G9 duplicates → BUY | SELL | HOLD
       ▼
-SignalValidator V1-V8 ─► RiskValidator (protocol only; Phase 8) ─► PaperOrderIntent (paper only)
+SignalValidator V1-V8 ─► RiskEngine (app.risk, Phase 8) ─► PaperOrderIntent (paper only; executor in Phase 9)
 ```
 
 A decision at the close of candle t is a pure function of candles closed by t
@@ -220,6 +235,26 @@ and of passes in the previous 168 candles. Replay and future perturbation are
 checked on synthetic and real data (`app/signals/verify.py`). Nothing in
 `app/signals` is imported by `main.py`, the strategy or the legacy risk
 manager. No component creates or sends orders.
+
+## 2f. Risk flow (Phase 8)
+
+```
+Signal (data only) + PortfolioState + market price/time + kill switch + RiskMonitor
+      ▼
+RiskEngine.evaluate   R1 account consistent · R2 market data valid/fresh · R3 signal actionable, in time, near entry
+                      · R4 drawdown / daily loss / streak / cooldown · R5 kill switch ENABLED · R6 positions
+                      · R7 stop (validated, rounded away, never widened) · R8 target (net R:R)
+                      · R9 size = min(risk %, open-risk, daily, drawdown rooms) / net loss per unit, capped by exposure
+      ▼
+RiskDecision          approved | reason codes, quantity, stop, target, plan (exact decimals), bound to signal id + hash
+      ▼
+PaperOrderIntent.from_approval   paper only (Phase 9 executes)        risk_report → dashboard JSON
+```
+
+Halts (fail closed): daily loss (released at the next UTC midnight), drawdown,
+invalid market data, inconsistent portfolio, calculation errors, manual kill
+(all others need a manual resume). The kill switch starts DISABLED and has no
+live mode.
 
 ### Candle schema (canonical)
 
@@ -285,7 +320,14 @@ manager. No component creates or sends orders.
 | D39 | ML probabilities rounded to 12 decimals | `predict_proba` differs in the last bits with batch size and thread order; rounding makes a candle's decision independent of how much history was predicted |
 | D40 | Duplicates are judged on passes in the previous 168 candles, not on emitted signals | a pure function of a fixed window, so a live decision that replays only the window equals the full-history decision exactly |
 | D41 | The HTF confluence factor is weighted 0 inside the signal SMC score; HTF agreement is the separate G3 gate | the same evidence must not be counted twice |
-| D42 | Phase 7 ships the risk contract (`RiskValidator` protocol, `PaperOrderIntent.from_approval`) but no implementation and no executor | a signal cannot become an order without independent risk approval; the risk engine is Phase 8 |
+| D42 | Phase 7 ships the risk contract (`RiskValidator` protocol, `PaperOrderIntent.from_approval`) but no implementation and no executor | a signal cannot become an order without independent risk approval; the risk engine is Phase 8 (now `app.risk`, D43–D49) |
+| D43 | Risk math in `Decimal`; floats converted via their shortest repr; quantities floored to the step, stops rounded away from entry | money must be exact; rounding must never add risk |
+| D44 | Risk per trade includes fees and slippage (entry, stop and target slippage separate; stop slippage 0.1% > entry 0.05%) | the stated maximum loss must be the real loss at the stop; stops are market exits into moving prices |
+| D45 | The risk engine never imports signal-engine rules and re-validates the signal's levels with its own, stricter limits | the user's requirement of independence; some signals the signal engine passes are rejected here |
+| D46 | Every account-limit check uses equity including unrealized PnL, and every new trade's budget is cut to the remaining open-risk, daily-loss and drawdown room | a trade must not be able to breach a limit if its stop is hit together with the existing positions' stops |
+| D47 | Fail closed: invalid market data, inconsistent portfolio, time going backwards and any unexpected exception halt trading; only a daily-loss halt releases automatically | a risk engine that cannot compute must not approve anything |
+| D48 | The kill switch starts DISABLED, has no live mode, logs every change, and a HALTED switch needs `resume` (operator + reason) | real-money trading is not supported; restarts must not silently re-enable trading |
+| D49 | `RiskDecision` carries the risk engine's own levels and plan; `PaperOrderIntent` uses them and re-checks their sides | the order must reflect the risk-approved size and levels, not the raw signal |
 
 ## 4. Running
 
@@ -311,5 +353,9 @@ docker compose run --rm dev python -m app.signals latest --refresh              
 docker compose run --rm dev python -m app.signals history --snapshot data/snapshots/phase5_ml.json --out /tmp/s.jsonl
 docker compose run --rm dev python -m app.signals verify --snapshot data/snapshots/phase5_ml.json --bars 500 --cuts 12
 docker compose run --rm dev python scripts/bench_signals.py
+docker compose run --rm dev python -m app.risk config                                 # risk research defaults
+docker compose run --rm dev python -m app.risk size --entry 150 --stop 146.5 --equity 10000
+docker compose run --rm dev python -m app.risk signals --ml-mode veto                  # Phase 7 signals → risk engine
+docker compose run --rm dev python scripts/bench_risk.py
 docker compose run --rm dev python main.py              # hourly paper-only loop
 ```
